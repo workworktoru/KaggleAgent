@@ -1,0 +1,199 @@
+{
+  "input": {
+    "train_path": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\data\\train.csv",
+    "test_path": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\data\\test.csv",
+    "eda_report_path": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\src\\eda_report.json"
+  },
+  "output": {
+    "train_features_path": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\data\\processed\\train_features.csv",
+    "test_features_path": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\data\\processed\\test_features.csv"
+  },
+  "shape": {
+    "train_features": [
+      891,
+      39
+    ],
+    "test_features": [
+      418,
+      38
+    ]
+  },
+  "columns": {
+    "feature_columns": [
+      "PassengerId",
+      "Pclass",
+      "Sex_male",
+      "Age",
+      "Fare",
+      "Fare_log1p",
+      "SibSp",
+      "Parch",
+      "FamilySize",
+      "IsAlone",
+      "FamilySizeGroup",
+      "FarePerPerson",
+      "NameLength",
+      "NameLengthBin",
+      "TicketGroupSize",
+      "TicketGroupSizeBin",
+      "HasCabin",
+      "CabinCount",
+      "CabinDeck",
+      "TicketPrefix",
+      "Title",
+      "Embarked",
+      "AgeBin",
+      "FareBin",
+      "ChildFlag",
+      "SeniorFlag",
+      "AgeMissing",
+      "FareMissing",
+      "EmbarkedMissing",
+      "CabinMissing",
+      "TitleFreq",
+      "TicketPrefixFreq",
+      "CabinDeckFreq",
+      "EmbarkedFreq",
+      "Pclass_Sex_interaction",
+      "Age_Fare_interaction",
+      "Pclass_Fare_interaction",
+      "FamilyFareInteraction"
+    ],
+    "target_column": "Survived"
+  },
+  "checks": {
+    "train_has_target": true,
+    "test_has_target": false,
+    "train_missing_values_total": 0,
+    "test_missing_values_total": 0
+  },
+  "strategies_used": {
+    "string_decomposition": [
+      "Title",
+      "TicketPrefix",
+      "CabinDeck",
+      "NameLength"
+    ],
+    "frequency_aggregation": [
+      "TitleFreq",
+      "TicketPrefixFreq",
+      "CabinDeckFreq",
+      "EmbarkedFreq",
+      "TicketGroupSize"
+    ],
+    "numeric_transformation": [
+      "Fare_log1p",
+      "FarePerPerson",
+      "AgeBin",
+      "FareBin"
+    ],
+    "interaction_features": [
+      "Pclass_Sex_interaction",
+      "Age_Fare_interaction",
+      "Pclass_Fare_interaction",
+      "FamilyFareInteraction"
+    ],
+    "missingness_signal": [
+      "AgeMissing",
+      "FareMissing",
+      "EmbarkedMissing",
+      "CabinMissing",
+      "HasCabin"
+    ]
+  },
+  "eda_alignment": {
+    "feature_acquisition_strategies": [
+      {
+        "strategy_type": "missingness_signal",
+        "applicable_columns": [
+          "Cabin",
+          "Age"
+        ],
+        "rule": "欠損フラグと欠損込みカテゴリを特徴量化し、欠損自体の情報量を検証する。",
+        "evidence": "欠損率が高い列、または train/test で欠損率差がある列が確認された。",
+        "validation_view": "欠損フラグ追加前後で CV 指標と重要度を比較する。"
+      },
+      {
+        "strategy_type": "numeric_transformation",
+        "applicable_columns": [
+          "PassengerId",
+          "Pclass",
+          "Age",
+          "SibSp",
+          "Parch",
+          "Fare"
+        ],
+        "rule": "歪みの強い数値列に対して log1p、ビニング、比率化、順位化を検討する。",
+        "evidence": {
+          "skew_candidates": [
+            {
+              "column": "SibSp",
+              "skew": 3.695352
+            },
+            {
+              "column": "Parch",
+              "skew": 2.749117
+            },
+            {
+              "column": "Fare",
+              "skew": 4.787317
+            }
+          ]
+        },
+        "validation_view": "変換前後で単体相関・重要度・OOF CV 指標の差分を比較する。"
+      },
+      {
+        "strategy_type": "feature_interaction",
+        "applicable_columns": [
+          [
+            "Pclass",
+            "Sex"
+          ],
+          [
+            "SibSp",
+            "Parch"
+          ],
+          [
+            "Age",
+            "Fare"
+          ]
+        ],
+        "rule": "列間の積、和、差、比率、同時出現パターンを特徴量化する。",
+        "evidence": "数値列とカテゴリ列が混在しており、単独列では表現しにくい非線形関係の可能性がある。",
+        "validation_view": "ベース特徴量のみの場合と相互作用追加後の CV 指標を比較する。"
+      },
+      {
+        "strategy_type": "group_aggregation",
+        "applicable_columns": [
+          "Ticket",
+          "Cabin",
+          "Name",
+          "PassengerId"
+        ],
+        "rule": "同一キー単位の件数、頻度、グループサイズ、代表カテゴリを集約する。",
+        "evidence": "識別子または準識別子になりうる列があり、個票を越えた単位の情報を持つ可能性がある。",
+        "validation_view": "グループ集約特徴量が CV の安定性と重要度に寄与するかを確認する。"
+      }
+    ],
+    "column_role_candidates": {
+      "identifier_like": [
+        "PassengerId"
+      ],
+      "string_parse_candidates": [],
+      "group_key_candidates": [],
+      "high_missing_candidates": [
+        "Age",
+        "Cabin"
+      ],
+      "numeric_transform_candidates": [
+        "Age",
+        "Fare",
+        "Parch",
+        "PassengerId",
+        "Pclass",
+        "SibSp"
+      ]
+    }
+  },
+  "leakage_note": "このスクリプトでは、補完統計量・頻度・ビン境界・カテゴリ写像は train のみで fit し、test には transform のみを適用しています。CV 学習時は各 fold の train 部分で同じ fit/transform を再実行してください。"
+}

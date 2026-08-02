@@ -1,0 +1,20 @@
+{
+  "model": "cat",
+  "metric": "roc_auc",
+  "fold_scores": [
+    0.922003,
+    0.899265,
+    0.856083,
+    0.876872,
+    0.896024
+  ],
+  "cv_score": 0.860917,
+  "n_features": 38,
+  "outputs": {
+    "oof_npy": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\predictions\\oof_cat.npy",
+    "test_npy": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\predictions\\test_cat.npy",
+    "oof_csv": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\predictions\\oof_cat.csv",
+    "test_csv": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\predictions\\test_cat.csv",
+    "feature_importance_csv": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\predictions\\feature_importance_cat.csv"
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "models": [
+    "cat",
+    "lgb",
+    "xgb"
+  ],
+  "weights": {
+    "auc_opt": {
+      "cat": 0.333333,
+      "lgb": 0.333333,
+      "xgb": 0.333333
+    },
+    "accuracy_opt": {
+      "cat": 0.79909,
+      "lgb": 0.020553,
+      "xgb": 0.180357
+    }
+  },
+  "oof_correlation": {
+    "pearson": {
+      "cat": {
+        "cat": 1.0,
+        "lgb": 0.738321,
+        "xgb": 0.755274
+      },
+      "lgb": {
+        "cat": 0.738321,
+        "lgb": 1.0,
+        "xgb": 0.970442
+      },
+      "xgb": {
+        "cat": 0.755274,
+        "lgb": 0.970442,
+        "xgb": 1.0
+      }
+    },
+    "spearman": {
+      "cat": {
+        "cat": 1.0,
+        "lgb": 0.744959,
+        "xgb": 0.7472
+      },
+      "lgb": {
+        "cat": 0.744959,
+        "lgb": 1.0,
+        "xgb": 0.970688
+      },
+      "xgb": {
+        "cat": 0.7472,
+        "lgb": 0.970688,
+        "xgb": 1.0
+      }
+    }
+  },
+  "individual_cv_auc": {
+    "cat": 0.860917,
+    "lgb": 0.865289,
+    "xgb": 0.873012
+  },
+  "blending": {
+    "auc_optimized": {
+      "cv_auc": 0.87657,
+      "best_threshold_by_oof_accuracy": 0.583,
+      "oof_accuracy": 0.838384
+    },
+    "accuracy_optimized": {
+      "cv_auc": 0.874029,
+      "best_threshold_by_oof_accuracy": 0.53,
+      "oof_accuracy": 0.84624
+    }
+  },
+  "stacking": {
+    "ridge": {
+      "fold_aucs": [
+        0.924506,
+        0.876872,
+        0.827406,
+        0.868316,
+        0.895892
+      ],
+      "cv_auc": 0.875403,
+      "best_threshold_by_oof_accuracy": 0.614,
+      "oof_accuracy": 0.836139
+    },
+    "lgbm": {
+      "fold_aucs": [
+        0.887154,
+        0.842112,
+        0.799398,
+        0.840174,
+        0.874751
+      ],
+      "cv_auc": 0.849596,
+      "best_threshold_by_oof_accuracy": 0.61,
+      "oof_accuracy": 0.819304
+    }
+  },
+  "selected_method": "weighted_blend_auc_opt",
+  "selected_threshold": 0.583,
+  "submission_candidates": {
+    "auc_blend": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\data\\submission_auc_blend.csv",
+    "accuracy_blend": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\data\\submission_acc_blend.csv",
+    "selected_method_submission": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\data\\submission.csv"
+  },
+  "submission_path": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\data\\submission.csv",
+  "submission_rows": 418
+}
