@@ -7,7 +7,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-from sklearn.metrics import roc_auc_score
+from sklearn.metrics import accuracy_score, roc_auc_score
 from sklearn.model_selection import StratifiedKFold
 
 
@@ -55,7 +55,7 @@ def create_model(seed: int):
         ) from exc
 
     model = CatBoostClassifier(
-        iterations=1000,
+        iterations=600,
         learning_rate=0.03,
         depth=6,
         loss_function="Logloss",
@@ -83,39 +83,75 @@ def train_and_predict(
     x_test = test_df[feature_cols].copy()
 
     skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=seed)
+    seeds = [seed, seed + 10, seed + 20]
 
     oof_pred = np.zeros(len(train_df), dtype=float)
     test_pred_folds: list[np.ndarray] = []
     fold_scores: list[float] = []
+    fold_accuracies: list[float] = []
     feature_importance = np.zeros(len(feature_cols), dtype=float)
 
-    for fold_idx, (tr_idx, va_idx) in enumerate(skf.split(x, y), start=1):
-        x_tr, x_va = x.iloc[tr_idx], x.iloc[va_idx]
-        y_tr, y_va = y.iloc[tr_idx], y.iloc[va_idx]
+    seed_summaries: list[dict[str, Any]] = []
 
-        model = create_model(seed + fold_idx)
-        model.fit(
-            x_tr,
-            y_tr,
-            eval_set=(x_va, y_va),
-            use_best_model=True,
-            early_stopping_rounds=100,
+    for seed_idx, current_seed in enumerate(seeds, start=1):
+        seed_oof = np.zeros(len(train_df), dtype=float)
+        seed_test_pred_folds: list[np.ndarray] = []
+        seed_fold_aucs: list[float] = []
+        seed_fold_accs: list[float] = []
+
+        for fold_idx, (tr_idx, va_idx) in enumerate(skf.split(x, y), start=1):
+            x_tr, x_va = x.iloc[tr_idx], x.iloc[va_idx]
+            y_tr, y_va = y.iloc[tr_idx], y.iloc[va_idx]
+
+            model = create_model(current_seed + fold_idx)
+            model.fit(
+                x_tr,
+                y_tr,
+                eval_set=(x_va, y_va),
+                use_best_model=True,
+                early_stopping_rounds=100,
+            )
+
+            va_pred = model.predict_proba(x_va)[:, 1]
+            te_pred = model.predict_proba(x_test)[:, 1]
+
+            seed_oof[va_idx] = va_pred
+            seed_test_pred_folds.append(te_pred)
+
+            fold_auc = roc_auc_score(y_va, va_pred)
+            fold_acc = accuracy_score(y_va, (va_pred >= 0.5).astype(int))
+            seed_fold_aucs.append(float(fold_auc))
+            seed_fold_accs.append(float(fold_acc))
+            print(f"Seed {current_seed} Fold {fold_idx} AUC: {fold_auc:.6f}")
+            print(f"Seed {current_seed} Fold {fold_idx} Accuracy: {fold_acc:.6f}")
+
+            feature_importance += model.get_feature_importance() / (n_splits * len(seeds))
+
+        seed_cv_auc = float(roc_auc_score(y, seed_oof))
+        seed_oof_accuracy = float(accuracy_score(y, (seed_oof >= 0.5).astype(int)))
+        print(f"Seed {current_seed} OOF AUC: {seed_cv_auc:.6f}")
+        print(f"Seed {current_seed} OOF Accuracy: {seed_oof_accuracy:.6f}")
+
+        oof_pred += seed_oof
+        test_pred_folds.extend(seed_test_pred_folds)
+        fold_scores.extend(seed_fold_aucs)
+        fold_accuracies.extend(seed_fold_accs)
+        seed_summaries.append(
+            {
+                "seed": int(current_seed),
+                "fold_auc": seed_fold_aucs,
+                "fold_accuracy": seed_fold_accs,
+                "oof_auc": seed_cv_auc,
+                "oof_accuracy": seed_oof_accuracy,
+            }
         )
 
-        va_pred = model.predict_proba(x_va)[:, 1]
-        te_pred = model.predict_proba(x_test)[:, 1]
-
-        oof_pred[va_idx] = va_pred
-        test_pred_folds.append(te_pred)
-
-        fold_auc = roc_auc_score(y_va, va_pred)
-        fold_scores.append(float(fold_auc))
-        print(f"Fold {fold_idx} AUC: {fold_auc:.6f}")
-
-        feature_importance += model.get_feature_importance() / n_splits
+    oof_pred /= len(seeds)
 
     cv_auc = float(roc_auc_score(y, oof_pred))
+    oof_accuracy = float(accuracy_score(y, (oof_pred >= 0.5).astype(int)))
     print(f"Average CV AUC (OOF): {cv_auc:.6f}")
+    print(f"OOF Accuracy: {oof_accuracy:.6f}")
 
     test_pred = np.mean(np.vstack(test_pred_folds), axis=0)
 
@@ -131,8 +167,11 @@ def train_and_predict(
         "oof_pred": oof_pred,
         "test_pred": test_pred,
         "fold_scores": fold_scores,
+        "fold_accuracies": fold_accuracies,
         "cv_auc": cv_auc,
+        "oof_accuracy": oof_accuracy,
         "feature_importance_df": fi_df,
+        "seed_summaries": seed_summaries,
     }
 
 
@@ -153,9 +192,23 @@ def save_outputs(result: dict[str, Any]) -> dict[str, str]:
 
     report = {
         "model": MODEL_NAME,
-        "metric": "roc_auc",
-        "fold_scores": [round(float(s), 6) for s in result["fold_scores"]],
-        "cv_score": round(float(result["cv_auc"]), 6),
+        "metrics": {
+            "fold_auc": [round(float(s), 6) for s in result["fold_scores"]],
+            "mean_auc": round(float(result["cv_auc"]), 6),
+            "fold_accuracy": [round(float(s), 6) for s in result["fold_accuracies"]],
+            "oof_accuracy": round(float(result["oof_accuracy"]), 6),
+        },
+        "seeds": [42, 52, 62],
+        "seed_summaries": [
+            {
+                "seed": int(item["seed"]),
+                "fold_auc": [round(float(s), 6) for s in item["fold_auc"]],
+                "fold_accuracy": [round(float(s), 6) for s in item["fold_accuracy"]],
+                "oof_auc": round(float(item["oof_auc"]), 6),
+                "oof_accuracy": round(float(item["oof_accuracy"]), 6),
+            }
+            for item in result["seed_summaries"]
+        ],
         "n_features": len(result["feature_cols"]),
         "outputs": {
             "oof_npy": str(oof_npy),

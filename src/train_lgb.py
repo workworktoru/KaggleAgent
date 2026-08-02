@@ -7,7 +7,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-from sklearn.metrics import roc_auc_score
+from sklearn.metrics import accuracy_score, roc_auc_score
 from sklearn.model_selection import StratifiedKFold
 
 
@@ -55,7 +55,7 @@ def create_model(seed: int):
         ) from exc
 
     model = LGBMClassifier(
-        n_estimators=800,
+        n_estimators=400,
         learning_rate=0.03,
         num_leaves=31,
         min_child_samples=20,
@@ -77,6 +77,8 @@ def train_and_predict(
     n_splits: int,
     seed: int,
 ) -> dict[str, Any]:
+    from lightgbm import early_stopping
+
     feature_cols = [c for c in train_df.columns if c != TARGET_COL]
 
     x = train_df[feature_cols].copy()
@@ -88,6 +90,7 @@ def train_and_predict(
     oof_pred = np.zeros(len(train_df), dtype=float)
     test_pred_folds: list[np.ndarray] = []
     fold_scores: list[float] = []
+    fold_accuracies: list[float] = []
     feature_importance = np.zeros(len(feature_cols), dtype=float)
 
     for fold_idx, (tr_idx, va_idx) in enumerate(skf.split(x, y), start=1):
@@ -95,7 +98,13 @@ def train_and_predict(
         y_tr, y_va = y.iloc[tr_idx], y.iloc[va_idx]
 
         model = create_model(seed + fold_idx)
-        model.fit(x_tr, y_tr)
+        model.fit(
+            x_tr,
+            y_tr,
+            eval_set=[(x_va, y_va)],
+            eval_metric="auc",
+            callbacks=[early_stopping(stopping_rounds=80, verbose=False)],
+        )
 
         va_pred = model.predict_proba(x_va)[:, 1]
         te_pred = model.predict_proba(x_test)[:, 1]
@@ -104,14 +113,19 @@ def train_and_predict(
         test_pred_folds.append(te_pred)
 
         fold_auc = roc_auc_score(y_va, va_pred)
+        fold_acc = accuracy_score(y_va, (va_pred >= 0.5).astype(int))
         fold_scores.append(float(fold_auc))
+        fold_accuracies.append(float(fold_acc))
         print(f"Fold {fold_idx} AUC: {fold_auc:.6f}")
+        print(f"Fold {fold_idx} Accuracy: {fold_acc:.6f}")
 
         if hasattr(model, "feature_importances_"):
             feature_importance += model.feature_importances_ / n_splits
 
     cv_auc = float(roc_auc_score(y, oof_pred))
+    oof_accuracy = float(accuracy_score(y, (oof_pred >= 0.5).astype(int)))
     print(f"Average CV AUC (OOF): {cv_auc:.6f}")
+    print(f"OOF Accuracy: {oof_accuracy:.6f}")
 
     test_pred = np.mean(np.vstack(test_pred_folds), axis=0)
 
@@ -127,7 +141,9 @@ def train_and_predict(
         "oof_pred": oof_pred,
         "test_pred": test_pred,
         "fold_scores": fold_scores,
+        "fold_accuracies": fold_accuracies,
         "cv_auc": cv_auc,
+        "oof_accuracy": oof_accuracy,
         "feature_importance_df": fi_df,
     }
 
@@ -149,9 +165,12 @@ def save_outputs(result: dict[str, Any]) -> dict[str, str]:
 
     report = {
         "model": MODEL_NAME,
-        "metric": "roc_auc",
-        "fold_scores": [round(float(s), 6) for s in result["fold_scores"]],
-        "cv_score": round(float(result["cv_auc"]), 6),
+        "metrics": {
+            "fold_auc": [round(float(s), 6) for s in result["fold_scores"]],
+            "mean_auc": round(float(result["cv_auc"]), 6),
+            "fold_accuracy": [round(float(s), 6) for s in result["fold_accuracies"]],
+            "oof_accuracy": round(float(result["oof_accuracy"]), 6),
+        },
         "n_features": len(result["feature_cols"]),
         "outputs": {
             "oof_npy": str(oof_npy),

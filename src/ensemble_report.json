@@ -11,92 +11,93 @@
       "xgb": 0.333333
     },
     "accuracy_opt": {
-      "cat": 0.79909,
-      "lgb": 0.020553,
-      "xgb": 0.180357
+      "cat": 0.59694,
+      "lgb": 0.040038,
+      "xgb": 0.363022
     }
   },
   "oof_correlation": {
     "pearson": {
       "cat": {
         "cat": 1.0,
-        "lgb": 0.738321,
-        "xgb": 0.755274
+        "lgb": 0.816469,
+        "xgb": 0.787642
       },
       "lgb": {
-        "cat": 0.738321,
+        "cat": 0.816469,
         "lgb": 1.0,
-        "xgb": 0.970442
+        "xgb": 0.817686
       },
       "xgb": {
-        "cat": 0.755274,
-        "lgb": 0.970442,
+        "cat": 0.787642,
+        "lgb": 0.817686,
         "xgb": 1.0
       }
     },
     "spearman": {
       "cat": {
         "cat": 1.0,
-        "lgb": 0.744959,
-        "xgb": 0.7472
+        "lgb": 0.7623,
+        "xgb": 0.852367
       },
       "lgb": {
-        "cat": 0.744959,
+        "cat": 0.7623,
         "lgb": 1.0,
-        "xgb": 0.970688
+        "xgb": 0.836095
       },
       "xgb": {
-        "cat": 0.7472,
-        "lgb": 0.970688,
+        "cat": 0.852367,
+        "lgb": 0.836095,
         "xgb": 1.0
       }
     }
   },
   "individual_cv_auc": {
-    "cat": 0.860917,
-    "lgb": 0.865289,
-    "xgb": 0.873012
+    "cat": 0.890955,
+    "lgb": 0.862195,
+    "xgb": 0.863995
   },
   "blending": {
     "auc_optimized": {
-      "cv_auc": 0.87657,
-      "best_threshold_by_oof_accuracy": 0.583,
-      "oof_accuracy": 0.838384
+      "cv_auc": 0.885129,
+      "best_threshold_by_oof_accuracy": 0.484,
+      "oof_accuracy": 0.845118
     },
     "accuracy_optimized": {
-      "cv_auc": 0.874029,
-      "best_threshold_by_oof_accuracy": 0.53,
-      "oof_accuracy": 0.84624
+      "cv_auc": 0.890897,
+      "best_threshold_by_oof_accuracy": 0.518,
+      "oof_accuracy": 0.852974
     }
   },
   "stacking": {
     "ridge": {
       "fold_aucs": [
-        0.924506,
-        0.876872,
-        0.827406,
-        0.868316,
-        0.895892
+        0.921871,
+        0.899733,
+        0.859492,
+        0.873128,
+        0.897354
       ],
-      "cv_auc": 0.875403,
-      "best_threshold_by_oof_accuracy": 0.614,
-      "oof_accuracy": 0.836139
+      "cv_auc": 0.889746,
+      "best_threshold_by_oof_accuracy": 0.632,
+      "oof_accuracy": 0.84624
     },
     "lgbm": {
       "fold_aucs": [
-        0.887154,
-        0.842112,
-        0.799398,
-        0.840174,
-        0.874751
+        0.913241,
+        0.886631,
+        0.840976,
+        0.860963,
+        0.870562
       ],
-      "cv_auc": 0.849596,
-      "best_threshold_by_oof_accuracy": 0.61,
-      "oof_accuracy": 0.819304
+      "cv_auc": 0.877824,
+      "best_threshold_by_oof_accuracy": 0.457,
+      "oof_accuracy": 0.839506
     }
   },
-  "selected_method": "weighted_blend_auc_opt",
-  "selected_threshold": 0.583,
+  "selected_method": "weighted_blend_acc_opt",
+  "selection_policy": "prioritize_oof_accuracy_then_cv_auc",
+  "selected_threshold": 0.518,
   "submission_candidates": {
     "auc_blend": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\data\\submission_auc_blend.csv",
     "accuracy_blend": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\data\\submission_acc_blend.csv",

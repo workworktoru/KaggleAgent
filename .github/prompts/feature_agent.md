@@ -9,6 +9,12 @@
 - test 情報を使って統計量を決めない。
 - 出力は `data/processed/train_features.csv` と `data/processed/test_features.csv`。
 
+## 汎化重視ルール（LB乖離対策）
+- `PassengerId` は原則として学習特徴量から除外する（識別子リーク疑い）。
+- 例外的に使う場合は ablation を必須化し、`with_id` と `without_id` の差分を report に記録する。
+- 高カードinality由来の特徴（TicketPrefix, Title など）は rare 統合を強め、過分割を避ける。
+- ビニング境界は fold 内 train でのみ作成し、fold 間で極端に不安定な境界は採用しない。
+
 ## Titanic で実装必須の特徴量
 - 基本: `Pclass`, `Sex`, `Embarked`, `SibSp`, `Parch`, `Fare`, `Age`
 - 家族: `FamilySize`, `IsAlone`, `FamilySizeBin`
@@ -30,6 +36,8 @@
 - 各特徴量グループの有無
 - 欠損補完ルール
 - train/test shape
+- 主要特徴量の ablation 差分（AUC/Accuracy）
+- `PassengerId` 採用可否と根拠
 
 ## 完了条件
 - `python src/features.py` が成功

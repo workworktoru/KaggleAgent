@@ -11,12 +11,89 @@
   "shape": {
     "train_features": [
       891,
-      39
+      41
     ],
     "test_features": [
       418,
-      38
+      40
     ]
+  },
+  "adopted_features": [
+    "PassengerId",
+    "Pclass",
+    "Sex_male",
+    "Age",
+    "Fare",
+    "Fare_log1p",
+    "SibSp",
+    "Parch",
+    "FamilySize",
+    "IsAlone",
+    "FamilySizeBin",
+    "FarePerPerson",
+    "NameLength",
+    "NameLengthBin",
+    "TicketGroupSize",
+    "TicketNumDigits",
+    "TicketGroupSizeBin",
+    "HasCabin",
+    "CabinCount",
+    "CabinDeck",
+    "TicketPrefix",
+    "Title",
+    "Embarked",
+    "AgeBin",
+    "FareBin",
+    "ChildFlag",
+    "SeniorFlag",
+    "AgeMissing",
+    "FareMissing",
+    "EmbarkedMissing",
+    "CabinMissing",
+    "TitleFreq",
+    "TicketPrefixFreq",
+    "CabinDeckFreq",
+    "EmbarkedFreq",
+    "Pclass_Sex_interaction",
+    "Age_Class_interaction",
+    "Age_Fare_interaction",
+    "Pclass_Fare_interaction",
+    "FamilyFareInteraction"
+  ],
+  "feature_groups": {
+    "basic": true,
+    "family": true,
+    "name": true,
+    "ticket": true,
+    "cabin": true,
+    "interaction": true,
+    "missing_signal": true,
+    "frequency": true,
+    "binned": true
+  },
+  "excluded_features": [],
+  "imputation_rules": {
+    "Age": {
+      "strategy": "median_by_(Sex,Pclass,Title)_fallback_global",
+      "global_median": 28.0
+    },
+    "Fare": {
+      "strategy": "global_median",
+      "global_median": 14.4542
+    },
+    "Embarked": {
+      "strategy": "mode",
+      "mode": "S"
+    },
+    "TicketPrefix": {
+      "strategy": "rare_category_grouping",
+      "rare_label": "RARE",
+      "min_count": 10
+    },
+    "Cabin": {
+      "strategy": "deck_extraction_missing_as_U",
+      "missing_label": "U"
+    }
   },
   "columns": {
     "feature_columns": [
@@ -30,11 +107,12 @@
       "Parch",
       "FamilySize",
       "IsAlone",
-      "FamilySizeGroup",
+      "FamilySizeBin",
       "FarePerPerson",
       "NameLength",
       "NameLengthBin",
       "TicketGroupSize",
+      "TicketNumDigits",
       "TicketGroupSizeBin",
       "HasCabin",
       "CabinCount",
@@ -55,6 +133,7 @@
       "CabinDeckFreq",
       "EmbarkedFreq",
       "Pclass_Sex_interaction",
+      "Age_Class_interaction",
       "Age_Fare_interaction",
       "Pclass_Fare_interaction",
       "FamilyFareInteraction"
@@ -71,6 +150,7 @@
     "string_decomposition": [
       "Title",
       "TicketPrefix",
+      "TicketNumDigits",
       "CabinDeck",
       "NameLength"
     ],
@@ -89,6 +169,7 @@
     ],
     "interaction_features": [
       "Pclass_Sex_interaction",
+      "Age_Class_interaction",
       "Age_Fare_interaction",
       "Pclass_Fare_interaction",
       "FamilyFareInteraction"

@@ -21,10 +21,17 @@
 - OOF AUC の劣化が小さいこと
 - fold 分散が悪化しすぎないこと
 
+## LB乖離管理（必須）
+- 実験ログに `public_lb` と `lb_gap = oof_accuracy - public_lb` を追加する。
+- `lb_gap` が継続して大きい場合は、複雑化よりも単純化（特徴削減・正則化強化）を優先する。
+- 受け入れ基準は「OOF改善」単独ではなく「fold分散悪化なし + 過学習警告なし」を満たすこと。
+
 ## 出力
 - 実験ID
 - 変更点
 - OOF AUC / OOF Accuracy
+- fold 分散（AUC/Accuracy）
+- public LB（判明時）/ lb_gap
 - 採用可否
 - 次に試す候補を1つ
 

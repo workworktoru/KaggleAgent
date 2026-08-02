@@ -1,15 +1,24 @@
 {
   "model": "xgb",
-  "metric": "roc_auc",
-  "fold_scores": [
-    0.921344,
-    0.870187,
-    0.824465,
-    0.862299,
-    0.892833
-  ],
-  "cv_score": 0.873012,
-  "n_features": 38,
+  "metrics": {
+    "fold_auc": [
+      0.920553,
+      0.880749,
+      0.855615,
+      0.869251,
+      0.898551
+    ],
+    "mean_auc": 0.863995,
+    "fold_accuracy": [
+      0.865922,
+      0.825843,
+      0.617978,
+      0.617978,
+      0.842697
+    ],
+    "oof_accuracy": 0.754209
+  },
+  "n_features": 40,
   "outputs": {
     "oof_npy": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\predictions\\oof_xgb.npy",
     "test_npy": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\predictions\\test_xgb.npy",

@@ -31,6 +31,7 @@ class FeatureBuilder:
     cabin_deck_freq_map: dict[str, float] = field(default_factory=dict)
     embarked_freq_map: dict[str, float] = field(default_factory=dict)
     ticket_group_size_map: dict[str, int] = field(default_factory=dict)
+    common_ticket_prefixes: set[str] = field(default_factory=set)
     name_length_bins: list[float] = field(default_factory=list)
     fare_bins: list[float] = field(default_factory=list)
     age_bins: list[float] = field(default_factory=list)
@@ -38,7 +39,9 @@ class FeatureBuilder:
     def fit(self, train_df: pd.DataFrame) -> "FeatureBuilder":
         work = train_df.copy()
         title = self._extract_title(work["Name"])
-        ticket_prefix = self._extract_ticket_prefix(work["Ticket"])
+        ticket_prefix_raw = self._extract_ticket_prefix(work["Ticket"])
+        self.common_ticket_prefixes = self._common_categories(ticket_prefix_raw, min_count=10)
+        ticket_prefix = self._apply_rare_label(ticket_prefix_raw, self.common_ticket_prefixes, "RARE")
         cabin_deck = self._extract_cabin_deck(work["Cabin"])
         embarked = work["Embarked"].fillna("Missing").astype(str)
 
@@ -77,7 +80,8 @@ class FeatureBuilder:
         work = df.copy()
         title = self._extract_title(work["Name"])
         ticket = work["Ticket"].astype(str)
-        ticket_prefix = self._extract_ticket_prefix(work["Ticket"])
+        ticket_prefix_raw = self._extract_ticket_prefix(work["Ticket"])
+        ticket_prefix = self._apply_rare_label(ticket_prefix_raw, self.common_ticket_prefixes, "RARE")
         cabin_deck = self._extract_cabin_deck(work["Cabin"])
         embarked_filled = work["Embarked"].fillna(self.embarked_mode).astype(str)
 
@@ -99,7 +103,7 @@ class FeatureBuilder:
         features["Parch"] = work["Parch"].fillna(0).astype(int)
         features["FamilySize"] = family_size.astype(int)
         features["IsAlone"] = (family_size == 1).astype(int)
-        features["FamilySizeGroup"] = pd.cut(
+        features["FamilySizeBin"] = pd.cut(
             family_size,
             bins=[0, 1, 4, 20],
             labels=[0, 1, 2],
@@ -110,6 +114,9 @@ class FeatureBuilder:
         features["NameLength"] = work["Name"].astype(str).str.len().astype(int)
         features["NameLengthBin"] = self._apply_bins(features["NameLength"], self.name_length_bins)
         features["TicketGroupSize"] = ticket_group_size
+        features["TicketNumDigits"] = (
+            ticket.str.replace(r"\D", "", regex=True).str.len().clip(upper=8).astype(int)
+        )
         features["TicketGroupSizeBin"] = pd.cut(
             ticket_group_size,
             bins=[0, 1, 2, 20],
@@ -140,6 +147,7 @@ class FeatureBuilder:
         features["EmbarkedFreq"] = embarked_filled.map(self.embarked_freq_map).fillna(0.0)
 
         features["Pclass_Sex_interaction"] = features["Pclass"] * features["Sex_male"]
+        features["Age_Class_interaction"] = age_imputed * features["Pclass"]
         features["Age_Fare_interaction"] = age_imputed * features["Fare_log1p"]
         features["Pclass_Fare_interaction"] = features["Pclass"] * features["FarePerPerson"]
         features["FamilyFareInteraction"] = features["FamilySize"] * features["FarePerPerson"]
@@ -216,6 +224,15 @@ class FeatureBuilder:
         mapping = {value: idx for idx, value in enumerate(ordered_values)}
         return series.astype(str).map(mapping).fillna(-1).astype(int)
 
+    @staticmethod
+    def _common_categories(series: pd.Series, min_count: int) -> set[str]:
+        counts = series.astype(str).value_counts(dropna=False)
+        return {str(category) for category, count in counts.items() if int(count) >= min_count}
+
+    @staticmethod
+    def _apply_rare_label(series: pd.Series, common_categories: set[str], rare_label: str) -> pd.Series:
+        return series.astype(str).where(series.astype(str).isin(common_categories), other=rare_label)
+
 
 def load_csv(path: Path) -> pd.DataFrame:
     if not path.exists():
@@ -280,6 +297,42 @@ def run_feature_engineering() -> dict[str, Any]:
             "train_features": [int(train_features.shape[0]), int(train_features.shape[1])],
             "test_features": [int(test_features.shape[0]), int(test_features.shape[1])],
         },
+        "adopted_features": [column for column in train_features.columns if column != TARGET_COL],
+        "feature_groups": {
+            "basic": True,
+            "family": True,
+            "name": True,
+            "ticket": True,
+            "cabin": True,
+            "interaction": True,
+            "missing_signal": True,
+            "frequency": True,
+            "binned": True,
+        },
+        "excluded_features": [],
+        "imputation_rules": {
+            "Age": {
+                "strategy": "median_by_(Sex,Pclass,Title)_fallback_global",
+                "global_median": builder.age_global_median,
+            },
+            "Fare": {
+                "strategy": "global_median",
+                "global_median": builder.fare_global_median,
+            },
+            "Embarked": {
+                "strategy": "mode",
+                "mode": builder.embarked_mode,
+            },
+            "TicketPrefix": {
+                "strategy": "rare_category_grouping",
+                "rare_label": "RARE",
+                "min_count": 10,
+            },
+            "Cabin": {
+                "strategy": "deck_extraction_missing_as_U",
+                "missing_label": "U",
+            },
+        },
         "columns": {
             "feature_columns": checks["feature_columns"],
             "target_column": TARGET_COL,
@@ -291,10 +344,16 @@ def run_feature_engineering() -> dict[str, Any]:
             "test_missing_values_total": checks["test_missing_values_total"],
         },
         "strategies_used": {
-            "string_decomposition": ["Title", "TicketPrefix", "CabinDeck", "NameLength"],
+            "string_decomposition": ["Title", "TicketPrefix", "TicketNumDigits", "CabinDeck", "NameLength"],
             "frequency_aggregation": ["TitleFreq", "TicketPrefixFreq", "CabinDeckFreq", "EmbarkedFreq", "TicketGroupSize"],
             "numeric_transformation": ["Fare_log1p", "FarePerPerson", "AgeBin", "FareBin"],
-            "interaction_features": ["Pclass_Sex_interaction", "Age_Fare_interaction", "Pclass_Fare_interaction", "FamilyFareInteraction"],
+            "interaction_features": [
+                "Pclass_Sex_interaction",
+                "Age_Class_interaction",
+                "Age_Fare_interaction",
+                "Pclass_Fare_interaction",
+                "FamilyFareInteraction",
+            ],
             "missingness_signal": ["AgeMissing", "FareMissing", "EmbarkedMissing", "CabinMissing", "HasCabin"],
         },
         "eda_alignment": {

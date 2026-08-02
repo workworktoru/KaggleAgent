@@ -340,7 +340,10 @@ def main() -> None:
         },
     }
 
-    selected_method = max(method_candidates, key=lambda name: method_candidates[name]["cv_auc"])
+    selected_method = max(
+        method_candidates,
+        key=lambda name: (method_candidates[name]["oof_accuracy"], method_candidates[name]["cv_auc"]),
+    )
     selected_test_pred = method_candidates[selected_method]["test_pred"]
     selected_threshold = float(method_candidates[selected_method]["threshold"])
 
@@ -399,6 +402,7 @@ def main() -> None:
             },
         },
         "selected_method": selected_method,
+        "selection_policy": "prioritize_oof_accuracy_then_cv_auc",
         "selected_threshold": round(float(selected_threshold), 6),
         "submission_candidates": {
             "auc_blend": str(SUBMISSION_AUC_PATH),

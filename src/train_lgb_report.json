@@ -1,15 +1,24 @@
 {
   "model": "lgb",
-  "metric": "roc_auc",
-  "fold_scores": [
-    0.911989,
-    0.861096,
-    0.821925,
-    0.855348,
-    0.883659
-  ],
-  "cv_score": 0.865289,
-  "n_features": 38,
+  "metrics": {
+    "fold_auc": [
+      0.896113,
+      0.875134,
+      0.851805,
+      0.86885,
+      0.898551
+    ],
+    "mean_auc": 0.862195,
+    "fold_accuracy": [
+      0.821229,
+      0.848315,
+      0.820225,
+      0.617978,
+      0.837079
+    ],
+    "oof_accuracy": 0.789001
+  },
+  "n_features": 40,
   "outputs": {
     "oof_npy": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\predictions\\oof_lgb.npy",
     "test_npy": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\predictions\\test_lgb.npy",
