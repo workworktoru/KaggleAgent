@@ -1,829 +1,279 @@
 {
-  "dataset_summary": {
-    "train": {
-      "rows": 891,
-      "columns": 12,
-      "memory_mb": 0.307648,
-      "dtype_counts": {
-        "int64": 5,
-        "str": 5,
-        "float64": 2
-      }
-    },
-    "test": {
-      "rows": 418,
-      "columns": 11,
-      "memory_mb": 0.141409,
-      "dtype_counts": {
-        "str": 5,
-        "int64": 4,
-        "float64": 2
-      }
+  "target_col": "Survived",
+  "id_col": "PassengerId",
+  "data_overview": {
+    "train_rows": 891,
+    "train_cols": 12,
+    "test_rows": 418,
+    "test_cols": 11,
+    "train_memory_mb": 0.308,
+    "test_memory_mb": 0.141,
+    "dtypes": {
+      "PassengerId": "int64",
+      "Survived": "int64",
+      "Pclass": "int64",
+      "Name": "str",
+      "Sex": "str",
+      "Age": "float64",
+      "SibSp": "int64",
+      "Parch": "int64",
+      "Ticket": "str",
+      "Fare": "float64",
+      "Cabin": "str",
+      "Embarked": "str"
     }
   },
-  "missing": {
-    "comparison": {
-      "Age": {
-        "train_missing_count": 177,
-        "train_missing_ratio": 0.198653,
-        "test_missing_count": 86,
-        "test_missing_ratio": 0.205742,
-        "ratio_diff_train_minus_test": -0.007089
-      },
-      "Cabin": {
-        "train_missing_count": 687,
-        "train_missing_ratio": 0.771044,
-        "test_missing_count": 327,
-        "test_missing_ratio": 0.782297,
-        "ratio_diff_train_minus_test": -0.011253
-      },
-      "Embarked": {
-        "train_missing_count": 2,
-        "train_missing_ratio": 0.002245,
-        "test_missing_count": 0,
-        "test_missing_ratio": 0.0,
-        "ratio_diff_train_minus_test": 0.002245
-      },
-      "Fare": {
-        "train_missing_count": 0,
-        "train_missing_ratio": 0.0,
-        "test_missing_count": 1,
-        "test_missing_ratio": 0.002392,
-        "ratio_diff_train_minus_test": -0.002392
-      },
-      "Name": {
-        "train_missing_count": 0,
-        "train_missing_ratio": 0.0,
-        "test_missing_count": 0,
-        "test_missing_ratio": 0.0,
-        "ratio_diff_train_minus_test": 0.0
-      },
-      "Parch": {
-        "train_missing_count": 0,
-        "train_missing_ratio": 0.0,
-        "test_missing_count": 0,
-        "test_missing_ratio": 0.0,
-        "ratio_diff_train_minus_test": 0.0
-      },
-      "PassengerId": {
-        "train_missing_count": 0,
-        "train_missing_ratio": 0.0,
-        "test_missing_count": 0,
-        "test_missing_ratio": 0.0,
-        "ratio_diff_train_minus_test": 0.0
-      },
-      "Pclass": {
-        "train_missing_count": 0,
-        "train_missing_ratio": 0.0,
-        "test_missing_count": 0,
-        "test_missing_ratio": 0.0,
-        "ratio_diff_train_minus_test": 0.0
-      },
-      "Sex": {
-        "train_missing_count": 0,
-        "train_missing_ratio": 0.0,
-        "test_missing_count": 0,
-        "test_missing_ratio": 0.0,
-        "ratio_diff_train_minus_test": 0.0
-      },
-      "SibSp": {
-        "train_missing_count": 0,
-        "train_missing_ratio": 0.0,
-        "test_missing_count": 0,
-        "test_missing_ratio": 0.0,
-        "ratio_diff_train_minus_test": 0.0
-      },
-      "Survived": {
-        "train_missing_count": 0,
-        "train_missing_ratio": 0.0,
-        "test_missing_count": null,
-        "test_missing_ratio": null,
-        "ratio_diff_train_minus_test": 0.0
-      },
-      "Ticket": {
-        "train_missing_count": 0,
-        "train_missing_ratio": 0.0,
-        "test_missing_count": 0,
-        "test_missing_ratio": 0.0,
-        "ratio_diff_train_minus_test": 0.0
-      }
+  "missing": [
+    {
+      "column": "Age",
+      "train_ratio": 0.1987,
+      "test_ratio": 0.2057,
+      "diff": 0.0071
     },
-    "high_missing_columns": [
-      {
-        "column": "Cabin",
-        "train_missing_ratio": 0.771044,
-        "test_missing_ratio": 0.782297
-      }
-    ]
-  },
-  "target_distribution": {
-    "target_column": "Survived",
-    "counts": {
+    {
+      "column": "Fare",
+      "train_ratio": 0.0,
+      "test_ratio": 0.0024,
+      "diff": 0.0024
+    },
+    {
+      "column": "Cabin",
+      "train_ratio": 0.771,
+      "test_ratio": 0.7823,
+      "diff": 0.0113
+    },
+    {
+      "column": "Embarked",
+      "train_ratio": 0.0022,
+      "test_ratio": 0.0,
+      "diff": -0.0022
+    }
+  ],
+  "target": {
+    "n_unique": 2,
+    "class_counts": {
       "0": 549,
       "1": 342
     },
-    "ratios": {
-      "0": 0.616162,
-      "1": 0.383838
+    "class_ratio": {
+      "0": 0.6162,
+      "1": 0.3838
     },
-    "class_imbalance_ratio_max_to_min": 1.605263,
-    "iqr_outlier_check": {
-      "q1": 0.0,
-      "q3": 1.0,
-      "iqr": 1.0,
-      "lower_bound": -1.5,
-      "upper_bound": 2.5,
-      "outlier_count": 0,
-      "outlier_ratio": 0.0
-    }
+    "n_missing": 0
   },
-  "numeric_summary": {
-    "train": {
-      "PassengerId": {
-        "count": 891,
-        "mean": 446.0,
-        "std": 257.353842,
-        "min": 1.0,
-        "q25": 223.5,
-        "median": 446.0,
-        "q75": 668.5,
-        "max": 891.0
-      },
-      "Survived": {
-        "count": 891,
-        "mean": 0.383838,
-        "std": 0.486592,
-        "min": 0.0,
-        "q25": 0.0,
-        "median": 0.0,
-        "q75": 1.0,
-        "max": 1.0
-      },
-      "Pclass": {
-        "count": 891,
-        "mean": 2.308642,
-        "std": 0.836071,
-        "min": 1.0,
-        "q25": 2.0,
-        "median": 3.0,
-        "q75": 3.0,
-        "max": 3.0
-      },
-      "Age": {
-        "count": 714,
-        "mean": 29.699118,
-        "std": 14.526497,
-        "min": 0.42,
-        "q25": 20.125,
-        "median": 28.0,
-        "q75": 38.0,
-        "max": 80.0
-      },
-      "SibSp": {
-        "count": 891,
-        "mean": 0.523008,
-        "std": 1.102743,
-        "min": 0.0,
-        "q25": 0.0,
-        "median": 0.0,
-        "q75": 1.0,
-        "max": 8.0
-      },
-      "Parch": {
-        "count": 891,
-        "mean": 0.381594,
-        "std": 0.806057,
-        "min": 0.0,
-        "q25": 0.0,
-        "median": 0.0,
-        "q75": 0.0,
-        "max": 6.0
-      },
-      "Fare": {
-        "count": 891,
-        "mean": 32.204208,
-        "std": 49.693429,
-        "min": 0.0,
-        "q25": 7.9104,
-        "median": 14.4542,
-        "q75": 31.0,
-        "max": 512.3292
-      }
-    },
-    "test": {
-      "PassengerId": {
-        "count": 418,
-        "mean": 1100.5,
-        "std": 120.810458,
-        "min": 892.0,
-        "q25": 996.25,
-        "median": 1100.5,
-        "q75": 1204.75,
-        "max": 1309.0
-      },
-      "Pclass": {
-        "count": 418,
-        "mean": 2.26555,
-        "std": 0.841838,
-        "min": 1.0,
-        "q25": 1.0,
-        "median": 3.0,
-        "q75": 3.0,
-        "max": 3.0
-      },
-      "Age": {
-        "count": 332,
-        "mean": 30.27259,
-        "std": 14.181209,
-        "min": 0.17,
-        "q25": 21.0,
-        "median": 27.0,
-        "q75": 39.0,
-        "max": 76.0
-      },
-      "SibSp": {
-        "count": 418,
-        "mean": 0.447368,
-        "std": 0.89676,
-        "min": 0.0,
-        "q25": 0.0,
-        "median": 0.0,
-        "q75": 1.0,
-        "max": 8.0
-      },
-      "Parch": {
-        "count": 418,
-        "mean": 0.392344,
-        "std": 0.981429,
-        "min": 0.0,
-        "q25": 0.0,
-        "median": 0.0,
-        "q75": 0.0,
-        "max": 9.0
-      },
-      "Fare": {
-        "count": 417,
-        "mean": 35.627188,
-        "std": 55.907576,
-        "min": 0.0,
-        "q25": 7.8958,
-        "median": 14.4542,
-        "q75": 31.5,
-        "max": 512.3292
-      }
-    }
-  },
-  "numeric_target_correlation_top5": [
+  "correlations": [
     {
-      "feature": "Pclass",
-      "correlation": -0.338481,
-      "abs_correlation": 0.338481
+      "column": "Pclass",
+      "correlation": -0.3385
     },
     {
-      "feature": "Fare",
-      "correlation": 0.257307,
-      "abs_correlation": 0.257307
+      "column": "Fare",
+      "correlation": 0.2573
     },
     {
-      "feature": "Parch",
-      "correlation": 0.081629,
-      "abs_correlation": 0.081629
+      "column": "Parch",
+      "correlation": 0.0816
     },
     {
-      "feature": "Age",
-      "correlation": -0.077221,
-      "abs_correlation": 0.077221
+      "column": "Age",
+      "correlation": -0.0772
     },
     {
-      "feature": "SibSp",
-      "correlation": -0.035322,
-      "abs_correlation": 0.035322
+      "column": "SibSp",
+      "correlation": -0.0353
     }
   ],
-  "categorical_stats": {
-    "train": {
-      "Name": {
-        "unique_count": 891,
-        "missing_count": 0,
-        "top_values": [
-          {
-            "value": "Braund, Mr. Owen Harris",
-            "count": 1,
-            "ratio": 0.001122
-          },
-          {
-            "value": "Cumings, Mrs. John Bradley (Florence Briggs Thayer)",
-            "count": 1,
-            "ratio": 0.001122
-          },
-          {
-            "value": "Heikkinen, Miss. Laina",
-            "count": 1,
-            "ratio": 0.001122
-          },
-          {
-            "value": "Futrelle, Mrs. Jacques Heath (Lily May Peel)",
-            "count": 1,
-            "ratio": 0.001122
-          },
-          {
-            "value": "Allen, Mr. William Henry",
-            "count": 1,
-            "ratio": 0.001122
-          },
-          {
-            "value": "Moran, Mr. James",
-            "count": 1,
-            "ratio": 0.001122
-          },
-          {
-            "value": "McCarthy, Mr. Timothy J",
-            "count": 1,
-            "ratio": 0.001122
-          },
-          {
-            "value": "Palsson, Master. Gosta Leonard",
-            "count": 1,
-            "ratio": 0.001122
-          },
-          {
-            "value": "Johnson, Mrs. Oscar W (Elisabeth Vilhelmina Berg)",
-            "count": 1,
-            "ratio": 0.001122
-          },
-          {
-            "value": "Nasser, Mrs. Nicholas (Adele Achem)",
-            "count": 1,
-            "ratio": 0.001122
-          }
-        ]
-      },
-      "Sex": {
-        "unique_count": 2,
-        "missing_count": 0,
-        "top_values": [
-          {
-            "value": "male",
-            "count": 577,
-            "ratio": 0.647587
-          },
-          {
-            "value": "female",
-            "count": 314,
-            "ratio": 0.352413
-          }
-        ]
-      },
-      "Ticket": {
-        "unique_count": 681,
-        "missing_count": 0,
-        "top_values": [
-          {
-            "value": "347082",
-            "count": 7,
-            "ratio": 0.007856
-          },
-          {
-            "value": "1601",
-            "count": 7,
-            "ratio": 0.007856
-          },
-          {
-            "value": "CA. 2343",
-            "count": 7,
-            "ratio": 0.007856
-          },
-          {
-            "value": "3101295",
-            "count": 6,
-            "ratio": 0.006734
-          },
-          {
-            "value": "CA 2144",
-            "count": 6,
-            "ratio": 0.006734
-          },
-          {
-            "value": "347088",
-            "count": 6,
-            "ratio": 0.006734
-          },
-          {
-            "value": "382652",
-            "count": 5,
-            "ratio": 0.005612
-          },
-          {
-            "value": "S.O.C. 14879",
-            "count": 5,
-            "ratio": 0.005612
-          },
-          {
-            "value": "349909",
-            "count": 4,
-            "ratio": 0.004489
-          },
-          {
-            "value": "347077",
-            "count": 4,
-            "ratio": 0.004489
-          }
-        ]
-      },
-      "Cabin": {
-        "unique_count": 147,
-        "missing_count": 687,
-        "top_values": [
-          {
-            "value": "<MISSING>",
-            "count": 687,
-            "ratio": 0.771044
-          },
-          {
-            "value": "G6",
-            "count": 4,
-            "ratio": 0.004489
-          },
-          {
-            "value": "C23 C25 C27",
-            "count": 4,
-            "ratio": 0.004489
-          },
-          {
-            "value": "B96 B98",
-            "count": 4,
-            "ratio": 0.004489
-          },
-          {
-            "value": "F33",
-            "count": 3,
-            "ratio": 0.003367
-          },
-          {
-            "value": "E101",
-            "count": 3,
-            "ratio": 0.003367
-          },
-          {
-            "value": "F2",
-            "count": 3,
-            "ratio": 0.003367
-          },
-          {
-            "value": "D",
-            "count": 3,
-            "ratio": 0.003367
-          },
-          {
-            "value": "C22 C26",
-            "count": 3,
-            "ratio": 0.003367
-          },
-          {
-            "value": "C123",
-            "count": 2,
-            "ratio": 0.002245
-          }
-        ]
-      },
-      "Embarked": {
-        "unique_count": 3,
-        "missing_count": 2,
-        "top_values": [
-          {
-            "value": "S",
-            "count": 644,
-            "ratio": 0.722783
-          },
-          {
-            "value": "C",
-            "count": 168,
-            "ratio": 0.188552
-          },
-          {
-            "value": "Q",
-            "count": 77,
-            "ratio": 0.08642
-          },
-          {
-            "value": "<MISSING>",
-            "count": 2,
-            "ratio": 0.002245
-          }
-        ]
-      }
+  "category_target_relation": [
+    {
+      "column": "Sex",
+      "category": "female",
+      "target_mean": 0.742,
+      "n_rows": 314
     },
-    "test": {
-      "Name": {
-        "unique_count": 418,
-        "missing_count": 0,
-        "top_values": [
-          {
-            "value": "Kelly, Mr. James",
-            "count": 1,
-            "ratio": 0.002392
-          },
-          {
-            "value": "Wilkes, Mrs. James (Ellen Needs)",
-            "count": 1,
-            "ratio": 0.002392
-          },
-          {
-            "value": "Myles, Mr. Thomas Francis",
-            "count": 1,
-            "ratio": 0.002392
-          },
-          {
-            "value": "Wirz, Mr. Albert",
-            "count": 1,
-            "ratio": 0.002392
-          },
-          {
-            "value": "Hirvonen, Mrs. Alexander (Helga E Lindqvist)",
-            "count": 1,
-            "ratio": 0.002392
-          },
-          {
-            "value": "Svensson, Mr. Johan Cervin",
-            "count": 1,
-            "ratio": 0.002392
-          },
-          {
-            "value": "Connolly, Miss. Kate",
-            "count": 1,
-            "ratio": 0.002392
-          },
-          {
-            "value": "Caldwell, Mr. Albert Francis",
-            "count": 1,
-            "ratio": 0.002392
-          },
-          {
-            "value": "Abrahim, Mrs. Joseph (Sophie Halaut Easu)",
-            "count": 1,
-            "ratio": 0.002392
-          },
-          {
-            "value": "Davies, Mr. John Samuel",
-            "count": 1,
-            "ratio": 0.002392
-          }
-        ]
-      },
-      "Sex": {
-        "unique_count": 2,
-        "missing_count": 0,
-        "top_values": [
-          {
-            "value": "male",
-            "count": 266,
-            "ratio": 0.636364
-          },
-          {
-            "value": "female",
-            "count": 152,
-            "ratio": 0.363636
-          }
-        ]
-      },
-      "Ticket": {
-        "unique_count": 363,
-        "missing_count": 0,
-        "top_values": [
-          {
-            "value": "PC 17608",
-            "count": 5,
-            "ratio": 0.011962
-          },
-          {
-            "value": "113503",
-            "count": 4,
-            "ratio": 0.009569
-          },
-          {
-            "value": "CA. 2343",
-            "count": 4,
-            "ratio": 0.009569
-          },
-          {
-            "value": "C.A. 31029",
-            "count": 3,
-            "ratio": 0.007177
-          },
-          {
-            "value": "PC 17483",
-            "count": 3,
-            "ratio": 0.007177
-          },
-          {
-            "value": "347077",
-            "count": 3,
-            "ratio": 0.007177
-          },
-          {
-            "value": "SOTON/O.Q. 3101315",
-            "count": 3,
-            "ratio": 0.007177
-          },
-          {
-            "value": "16966",
-            "count": 3,
-            "ratio": 0.007177
-          },
-          {
-            "value": "220845",
-            "count": 3,
-            "ratio": 0.007177
-          },
-          {
-            "value": "21228",
-            "count": 2,
-            "ratio": 0.004785
-          }
-        ]
-      },
-      "Cabin": {
-        "unique_count": 76,
-        "missing_count": 327,
-        "top_values": [
-          {
-            "value": "<MISSING>",
-            "count": 327,
-            "ratio": 0.782297
-          },
-          {
-            "value": "B57 B59 B63 B66",
-            "count": 3,
-            "ratio": 0.007177
-          },
-          {
-            "value": "B45",
-            "count": 2,
-            "ratio": 0.004785
-          },
-          {
-            "value": "C78",
-            "count": 2,
-            "ratio": 0.004785
-          },
-          {
-            "value": "C31",
-            "count": 2,
-            "ratio": 0.004785
-          },
-          {
-            "value": "C23 C25 C27",
-            "count": 2,
-            "ratio": 0.004785
-          },
-          {
-            "value": "C101",
-            "count": 2,
-            "ratio": 0.004785
-          },
-          {
-            "value": "C55 C57",
-            "count": 2,
-            "ratio": 0.004785
-          },
-          {
-            "value": "C116",
-            "count": 2,
-            "ratio": 0.004785
-          },
-          {
-            "value": "C6",
-            "count": 2,
-            "ratio": 0.004785
-          }
-        ]
-      },
-      "Embarked": {
-        "unique_count": 3,
-        "missing_count": 0,
-        "top_values": [
-          {
-            "value": "S",
-            "count": 270,
-            "ratio": 0.645933
-          },
-          {
-            "value": "C",
-            "count": 102,
-            "ratio": 0.244019
-          },
-          {
-            "value": "Q",
-            "count": 46,
-            "ratio": 0.110048
-          }
-        ]
-      }
+    {
+      "column": "Sex",
+      "category": "male",
+      "target_mean": 0.1889,
+      "n_rows": 577
+    },
+    {
+      "column": "Embarked",
+      "category": "C",
+      "target_mean": 0.5536,
+      "n_rows": 168
+    },
+    {
+      "column": "Embarked",
+      "category": "Q",
+      "target_mean": 0.3896,
+      "n_rows": 77
+    },
+    {
+      "column": "Embarked",
+      "category": "S",
+      "target_mean": 0.337,
+      "n_rows": 644
+    },
+    {
+      "column": "Embarked",
+      "category": "nan",
+      "target_mean": 1.0,
+      "n_rows": 2
     }
+  ],
+  "category_spread": {
+    "Embarked": 0.2166,
+    "Sex": 0.5531
   },
-  "feature_engineering_hypotheses": [
-    "Cabin の先頭文字（Deck）を抽出すると生存率差を説明できる可能性がある。",
-    "Name から敬称（Mr, Mrs, Miss, Master など）を抽出すると年齢・社会属性の代理変数になる。",
-    "SibSp + Parch で FamilySize を作ると単身/大家族の生存傾向を捉えられる。",
-    "Ticket のプレフィックスと同一チケット人数を特徴量化するとグループ行動の影響を取り込める。",
-    "Fare は歪みが強い可能性があるため log1p 変換で線形モデルの安定性が向上する。",
-    "Embarked の欠損補完と one-hot 化で乗船港ごとの差異を利用できる。",
-    "Pclass と Sex の交互作用特徴量で社会階級×性別の非線形効果を捉えられる。"
-  ],
-  "feature_acquisition_strategies": [
+  "categoricals": [
     {
-      "strategy_type": "missingness_signal",
-      "applicable_columns": [
-        "Cabin",
-        "Age"
-      ],
-      "rule": "欠損フラグと欠損込みカテゴリを特徴量化し、欠損自体の情報量を検証する。",
-      "evidence": "欠損率が高い列、または train/test で欠損率差がある列が確認された。",
-      "validation_view": "欠損フラグ追加前後で CV 指標と重要度を比較する。"
+      "column": "Name",
+      "n_unique_train": 891,
+      "unique_ratio_train": 1.0,
+      "only_in_train": 889,
+      "only_in_test": 416
     },
     {
-      "strategy_type": "numeric_transformation",
-      "applicable_columns": [
-        "PassengerId",
-        "Pclass",
-        "Age",
-        "SibSp",
-        "Parch",
-        "Fare"
-      ],
-      "rule": "歪みの強い数値列に対して log1p、ビニング、比率化、順位化を検討する。",
-      "evidence": {
-        "skew_candidates": [
-          {
-            "column": "SibSp",
-            "skew": 3.695352
-          },
-          {
-            "column": "Parch",
-            "skew": 2.749117
-          },
-          {
-            "column": "Fare",
-            "skew": 4.787317
-          }
-        ]
-      },
-      "validation_view": "変換前後で単体相関・重要度・OOF CV 指標の差分を比較する。"
+      "column": "Sex",
+      "n_unique_train": 2,
+      "unique_ratio_train": 0.0022,
+      "only_in_train": 0,
+      "only_in_test": 0
     },
     {
-      "strategy_type": "feature_interaction",
-      "applicable_columns": [
-        [
-          "Pclass",
-          "Sex"
-        ],
-        [
-          "SibSp",
-          "Parch"
-        ],
-        [
-          "Age",
-          "Fare"
-        ]
-      ],
-      "rule": "列間の積、和、差、比率、同時出現パターンを特徴量化する。",
-      "evidence": "数値列とカテゴリ列が混在しており、単独列では表現しにくい非線形関係の可能性がある。",
-      "validation_view": "ベース特徴量のみの場合と相互作用追加後の CV 指標を比較する。"
+      "column": "Ticket",
+      "n_unique_train": 681,
+      "unique_ratio_train": 0.7643,
+      "only_in_train": 566,
+      "only_in_test": 248
     },
     {
-      "strategy_type": "group_aggregation",
-      "applicable_columns": [
-        "Ticket",
-        "Cabin",
-        "Name",
-        "PassengerId"
-      ],
-      "rule": "同一キー単位の件数、頻度、グループサイズ、代表カテゴリを集約する。",
-      "evidence": "識別子または準識別子になりうる列があり、個票を越えた単位の情報を持つ可能性がある。",
-      "validation_view": "グループ集約特徴量が CV の安定性と重要度に寄与するかを確認する。"
+      "column": "Cabin",
+      "n_unique_train": 147,
+      "unique_ratio_train": 0.165,
+      "only_in_train": 110,
+      "only_in_test": 39
+    },
+    {
+      "column": "Embarked",
+      "n_unique_train": 3,
+      "unique_ratio_train": 0.0034,
+      "only_in_train": 0,
+      "only_in_test": 0
     }
   ],
-  "column_role_candidates": {
-    "identifier_like": [
-      "PassengerId"
-    ],
-    "string_parse_candidates": [],
-    "group_key_candidates": [],
-    "high_missing_candidates": [
-      "Age",
-      "Cabin"
-    ],
-    "numeric_transform_candidates": [
-      "Age",
-      "Fare",
-      "Parch",
-      "PassengerId",
-      "Pclass",
-      "SibSp"
+  "row_structure": {
+    "id_is_unique": true,
+    "duplicated_rows_excluding_id": 0,
+    "group_column_candidates": [
+      {
+        "column": "Ticket",
+        "n_groups": 681,
+        "max_group_size": 7
+      },
+      {
+        "column": "Cabin",
+        "n_groups": 147,
+        "max_group_size": 4
+      }
     ]
   },
-  "notes": {
-    "leakage_prevention": "Train/Test を混在させた統計量は計算していません。比較はデータセット別に実施。",
-    "target_in_test": "test.csv にはターゲット列 Survived が存在しないため、ターゲット関連分析は train のみ。"
-  }
+  "cv_design_notes": {
+    "n_rows": 891,
+    "target_minority_ratio": 0.3838,
+    "is_classification": true,
+    "stratify_column": "Survived",
+    "group_column_candidates": [
+      "Ticket",
+      "Cabin"
+    ],
+    "time_column_candidates": [],
+    "recommendation": "分類タスクで少数クラスが 38.4% を占める。StratifiedKFold で Survived を層化するのが妥当。 ただし Ticket, Cabin は複数行で値を共有しているため、これらを使った集約特徴量を作る場合は GroupKFold も検討すること。"
+  },
+  "hypotheses": [
+    {
+      "observation": "Embarked はカテゴリによって Survived の平均が 0.22 も変わる",
+      "proposed_transform": "Embarked をそのままカテゴリ列としてモデルに入れる",
+      "expected_effect": "単体で効く可能性が高い。まずこれを入れてから他を足す",
+      "cost": "低",
+      "risk": "ほぼ無い。ただし種類が少ないので、これ単体では上限がある"
+    },
+    {
+      "observation": "Sex はカテゴリによって Survived の平均が 0.55 も変わる",
+      "proposed_transform": "Sex をそのままカテゴリ列としてモデルに入れる",
+      "expected_effect": "単体で効く可能性が高い。まずこれを入れてから他を足す",
+      "cost": "低",
+      "risk": "ほぼ無い。ただし種類が少ないので、これ単体では上限がある"
+    },
+    {
+      "observation": "Age の欠損率は train 19.9% / test 20.6%",
+      "proposed_transform": "Age が欠損かどうかの 0/1 フラグ列を作る",
+      "expected_effect": "欠損の有無自体が結果と関係していれば効く",
+      "cost": "低",
+      "risk": "欠損がランダムに発生しているだけなら効かない"
+    },
+    {
+      "observation": "Cabin の欠損率は train 77.1% / test 78.2%",
+      "proposed_transform": "Cabin が欠損かどうかの 0/1 フラグ列を作る",
+      "expected_effect": "欠損の有無自体が結果と関係していれば効く",
+      "cost": "低",
+      "risk": "欠損がランダムに発生しているだけなら効かない"
+    },
+    {
+      "observation": "Name は 891 行中 891 種類（ほぼ全行が別の値）",
+      "proposed_transform": "Name を文字列として分解する（記号区切り、接頭辞、文字数など）",
+      "expected_effect": "そのままでは使えないが、共通部分を取り出せば意味のあるカテゴリになる",
+      "cost": "中",
+      "risk": "分解ルールが恣意的になりやすく、過学習しやすい"
+    },
+    {
+      "observation": "Ticket に test だけに現れる値が 248 種類ある",
+      "proposed_transform": "珍しい値を「その他」にまとめてから、頻度に置き換える",
+      "expected_effect": "未知の値でも壊れず、学習時と同じ扱いができる",
+      "cost": "低",
+      "risk": "まとめすぎると元の情報が消える"
+    },
+    {
+      "observation": "Cabin に test だけに現れる値が 39 種類ある",
+      "proposed_transform": "珍しい値を「その他」にまとめてから、頻度に置き換える",
+      "expected_effect": "未知の値でも壊れず、学習時と同じ扱いができる",
+      "cost": "低",
+      "risk": "まとめすぎると元の情報が消える"
+    },
+    {
+      "observation": "Ticket は 681 種類で、最大 7 行が同じ値を共有",
+      "proposed_transform": "Ticket ごとの行数（グループの大きさ）を列にする",
+      "expected_effect": "同じグループの行はまとまって同じ結果になりやすい可能性がある",
+      "cost": "低",
+      "risk": "グループが train と valid にまたがると CV が甘くなる（GroupKFold の検討が必要）"
+    },
+    {
+      "observation": "Cabin は 147 種類で、最大 4 行が同じ値を共有",
+      "proposed_transform": "Cabin ごとの行数（グループの大きさ）を列にする",
+      "expected_effect": "同じグループの行はまとまって同じ結果になりやすい可能性がある",
+      "cost": "低",
+      "risk": "グループが train と valid にまたがると CV が甘くなる（GroupKFold の検討が必要）"
+    },
+    {
+      "observation": "SibSp の歪度は 3.70（左右に大きく偏っている）",
+      "proposed_transform": "SibSp を対数変換するか、順位・ビンに置き換える",
+      "expected_effect": "極端な値の影響が小さくなる",
+      "cost": "低",
+      "risk": "決定木モデルは大小関係しか見ないため、効果が出ないことも多い"
+    },
+    {
+      "observation": "Parch の歪度は 2.75（左右に大きく偏っている）",
+      "proposed_transform": "Parch を対数変換するか、順位・ビンに置き換える",
+      "expected_effect": "極端な値の影響が小さくなる",
+      "cost": "低",
+      "risk": "決定木モデルは大小関係しか見ないため、効果が出ないことも多い"
+    },
+    {
+      "observation": "Fare の歪度は 4.79（左右に大きく偏っている）",
+      "proposed_transform": "Fare を対数変換するか、順位・ビンに置き換える",
+      "expected_effect": "極端な値の影響が小さくなる",
+      "cost": "低",
+      "risk": "決定木モデルは大小関係しか見ないため、効果が出ないことも多い"
+    }
+  ]
 }

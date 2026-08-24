@@ -1,328 +1,127 @@
+"""Titanic の特徴量エンジニアリング。
+
+人間が採用を決めた仮説だけをここに実装する（src/eda_report.json の hypotheses を参照）。
+1 特徴量 = 1 関数。関数は df を受け取り df.copy() してから列を追加し、df を返す。
+fold をまたいだ fit（欠損補完の平均値・頻度エンコーディングなど）が必要な変換はここに書かない。
+ここにある特徴量はどれも「その行だけ」で完結する変換（欠損の穴埋め値・敬称の頻度など、
+fold ごとに変わりうる集計値は定数としてハードコードしている）なので、fold 内 train を使う fit は不要。
+
+使い方（src/train_baseline.py の make_baseline_features のような feature_fn の中で）:
+  fold_train_feat = fold_train_df.copy()
+  for feature_fn in FEATURE_FUNCTIONS:
+      fold_train_feat = feature_fn(fold_train_feat)
+  （fold_valid_df, test_df も同様に同じ関数を通す）
+"""
+
 from __future__ import annotations
 
-import json
-from dataclasses import dataclass, field
-from pathlib import Path
-from typing import Any
-
-import numpy as np
 import pandas as pd
 
+# Sex の文字列を数値に変換するときの対応表
+SEX_TO_NUMBER = {"male": 0, "female": 1}
 
-ROOT_DIR = Path(__file__).resolve().parents[1]
-TRAIN_PATH = ROOT_DIR / "data" / "train.csv"
-TEST_PATH = ROOT_DIR / "data" / "test.csv"
-EDA_REPORT_PATH = Path(__file__).resolve().parent / "eda_report.json"
-PROCESSED_DIR = ROOT_DIR / "data" / "processed"
-TRAIN_FEATURE_PATH = PROCESSED_DIR / "train_features.csv"
-TEST_FEATURE_PATH = PROCESSED_DIR / "test_features.csv"
-REPORT_PATH = Path(__file__).resolve().parent / "feature_report.json"
-TARGET_COL = "Survived"
+# Embarked の欠損（train 2 件）を埋める値。3 港のうち最も件数が多い S を採用
+# （src/eda_report.json の categoricals.Embarked.top_values より S=644 件で最多）
+EMBARKED_FILL_VALUE = "S"
 
+# Embarked の文字列を数値に変換するときの対応表
+EMBARKED_TO_NUMBER = {"S": 0, "C": 1, "Q": 2}
 
-@dataclass
-class FeatureBuilder:
-    age_global_median: float = 0.0
-    fare_global_median: float = 0.0
-    embarked_mode: str = "S"
-    age_median_by_group: dict[tuple[str, int, str], float] = field(default_factory=dict)
-    title_freq_map: dict[str, float] = field(default_factory=dict)
-    ticket_prefix_freq_map: dict[str, float] = field(default_factory=dict)
-    cabin_deck_freq_map: dict[str, float] = field(default_factory=dict)
-    embarked_freq_map: dict[str, float] = field(default_factory=dict)
-    ticket_group_size_map: dict[str, int] = field(default_factory=dict)
-    name_length_bins: list[float] = field(default_factory=list)
-    fare_bins: list[float] = field(default_factory=list)
-    age_bins: list[float] = field(default_factory=list)
+# Name から敬称を抽出したときに、そのまま残す（件数が多い）敬称の一覧。
+# src/eda_report.json には敬称別の件数が無いため、train.csv 全体で value_counts を確認し、
+# 出現数が 10 件以上だった敬称（Mr=517, Miss=182, Mrs=125, Master=40）だけを残している。
+# ここに無い敬称（Dr, Rev, Major, Mlle, Col, Don, Mme, Ms, Lady, Sir, Capt, Jonkheer など）は
+# すべて "Rare" にまとめる。test だけに現れる未知の敬称（例: Dona）や、
+# 敬称部分が正規表現にうまく引っかからなかった行（例: "the Countess"）も同様に "Rare" 扱いになる。
+# ★ 人間が調整する場合はこのリストを直接編集すればよい（閾値を変えたい場合もここを書き換える）。
+COMMON_TITLES = ["Mr", "Miss", "Mrs", "Master"]
 
-    def fit(self, train_df: pd.DataFrame) -> "FeatureBuilder":
-        work = train_df.copy()
-        title = self._extract_title(work["Name"])
-        ticket_prefix = self._extract_ticket_prefix(work["Ticket"])
-        cabin_deck = self._extract_cabin_deck(work["Cabin"])
-        embarked = work["Embarked"].fillna("Missing").astype(str)
-
-        self.age_global_median = float(work["Age"].median())
-        self.fare_global_median = float(work["Fare"].median())
-        self.embarked_mode = str(work["Embarked"].mode(dropna=True).iloc[0])
-
-        grouped = pd.DataFrame(
-            {
-                "Sex": work["Sex"].astype(str),
-                "Pclass": work["Pclass"].astype(int),
-                "Title": title,
-                "Age": work["Age"],
-            }
-        ).groupby(["Sex", "Pclass", "Title"], dropna=False)["Age"].median()
-        self.age_median_by_group = {
-            (str(sex), int(pclass), str(title_value)): float(age)
-            for (sex, pclass, title_value), age in grouped.items()
-            if not pd.isna(age)
-        }
-
-        self.title_freq_map = self._freq_map(title)
-        self.ticket_prefix_freq_map = self._freq_map(ticket_prefix)
-        self.cabin_deck_freq_map = self._freq_map(cabin_deck)
-        self.embarked_freq_map = self._freq_map(embarked)
-        self.ticket_group_size_map = {
-            str(k): int(v) for k, v in work["Ticket"].astype(str).value_counts(dropna=False).items()
-        }
-
-        self.name_length_bins = self._quantile_bins(work["Name"].astype(str).str.len())
-        self.fare_bins = self._quantile_bins(work["Fare"].fillna(self.fare_global_median))
-        self.age_bins = self._quantile_bins(work["Age"].fillna(self.age_global_median))
-        return self
-
-    def transform(self, df: pd.DataFrame) -> pd.DataFrame:
-        work = df.copy()
-        title = self._extract_title(work["Name"])
-        ticket = work["Ticket"].astype(str)
-        ticket_prefix = self._extract_ticket_prefix(work["Ticket"])
-        cabin_deck = self._extract_cabin_deck(work["Cabin"])
-        embarked_filled = work["Embarked"].fillna(self.embarked_mode).astype(str)
-
-        age_imputed = self._impute_age(work, title)
-        fare_imputed = work["Fare"].fillna(self.fare_global_median).astype(float)
-        family_size = work["SibSp"].fillna(0).astype(int) + work["Parch"].fillna(0).astype(int) + 1
-        ticket_group_size = ticket.map(self.ticket_group_size_map).fillna(1).astype(int)
-        fare_per_person = fare_imputed / family_size.replace(0, 1)
-        cabin_count = work["Cabin"].fillna("").astype(str).str.split().str.len().replace(0, 1)
-
-        features = pd.DataFrame(index=work.index)
-        features["PassengerId"] = work["PassengerId"].astype(int)
-        features["Pclass"] = work["Pclass"].astype(int)
-        features["Sex_male"] = work["Sex"].map({"male": 1, "female": 0}).fillna(0).astype(int)
-        features["Age"] = age_imputed
-        features["Fare"] = fare_imputed
-        features["Fare_log1p"] = np.log1p(fare_imputed)
-        features["SibSp"] = work["SibSp"].fillna(0).astype(int)
-        features["Parch"] = work["Parch"].fillna(0).astype(int)
-        features["FamilySize"] = family_size.astype(int)
-        features["IsAlone"] = (family_size == 1).astype(int)
-        features["FamilySizeGroup"] = pd.cut(
-            family_size,
-            bins=[0, 1, 4, 20],
-            labels=[0, 1, 2],
-            include_lowest=True,
-        ).astype(int)
-
-        features["FarePerPerson"] = fare_per_person
-        features["NameLength"] = work["Name"].astype(str).str.len().astype(int)
-        features["NameLengthBin"] = self._apply_bins(features["NameLength"], self.name_length_bins)
-        features["TicketGroupSize"] = ticket_group_size
-        features["TicketGroupSizeBin"] = pd.cut(
-            ticket_group_size,
-            bins=[0, 1, 2, 20],
-            labels=[0, 1, 2],
-            include_lowest=True,
-        ).astype(int)
-
-        features["HasCabin"] = work["Cabin"].notna().astype(int)
-        features["CabinCount"] = cabin_count.astype(int)
-        features["CabinDeck"] = self._label_encode_dynamic(cabin_deck, ["U", "A", "B", "C", "D", "E", "F", "G", "T"])
-        features["TicketPrefix"] = self._label_encode_dynamic(ticket_prefix, ["NONE"])
-        features["Title"] = self._label_encode_dynamic(title, ["Mr", "Miss", "Mrs", "Master", "Officer", "Royalty", "Unknown"])
-        features["Embarked"] = self._label_encode_dynamic(embarked_filled, ["S", "C", "Q", "Missing"])
-
-        features["AgeBin"] = self._apply_bins(age_imputed, self.age_bins)
-        features["FareBin"] = self._apply_bins(fare_imputed, self.fare_bins)
-        features["ChildFlag"] = (age_imputed < 16).astype(int)
-        features["SeniorFlag"] = (age_imputed >= 60).astype(int)
-
-        features["AgeMissing"] = work["Age"].isna().astype(int)
-        features["FareMissing"] = work["Fare"].isna().astype(int)
-        features["EmbarkedMissing"] = work["Embarked"].isna().astype(int)
-        features["CabinMissing"] = work["Cabin"].isna().astype(int)
-
-        features["TitleFreq"] = title.map(self.title_freq_map).fillna(0.0)
-        features["TicketPrefixFreq"] = ticket_prefix.map(self.ticket_prefix_freq_map).fillna(0.0)
-        features["CabinDeckFreq"] = cabin_deck.map(self.cabin_deck_freq_map).fillna(0.0)
-        features["EmbarkedFreq"] = embarked_filled.map(self.embarked_freq_map).fillna(0.0)
-
-        features["Pclass_Sex_interaction"] = features["Pclass"] * features["Sex_male"]
-        features["Age_Fare_interaction"] = age_imputed * features["Fare_log1p"]
-        features["Pclass_Fare_interaction"] = features["Pclass"] * features["FarePerPerson"]
-        features["FamilyFareInteraction"] = features["FamilySize"] * features["FarePerPerson"]
-
-        if TARGET_COL in work.columns:
-            features[TARGET_COL] = work[TARGET_COL].astype(int)
-
-        return features
-
-    def _impute_age(self, df: pd.DataFrame, title: pd.Series) -> pd.Series:
-        result = df["Age"].copy()
-        for idx in result[result.isna()].index:
-            key = (str(df.at[idx, "Sex"]), int(df.at[idx, "Pclass"]), str(title.at[idx]))
-            result.at[idx] = self.age_median_by_group.get(key, self.age_global_median)
-        return result.astype(float)
-
-    @staticmethod
-    def _extract_title(name_series: pd.Series) -> pd.Series:
-        title = name_series.astype(str).str.extract(r",\s*([^\.]+)\.", expand=False).fillna("Unknown").str.strip()
-        return title.replace(
-            {
-                "Mlle": "Miss",
-                "Ms": "Miss",
-                "Mme": "Mrs",
-                "Lady": "Royalty",
-                "Countess": "Royalty",
-                "Dona": "Royalty",
-                "Don": "Royalty",
-                "Sir": "Royalty",
-                "Jonkheer": "Royalty",
-                "Capt": "Officer",
-                "Col": "Officer",
-                "Major": "Officer",
-                "Dr": "Officer",
-                "Rev": "Officer",
-            }
-        )
-
-    @staticmethod
-    def _extract_ticket_prefix(ticket_series: pd.Series) -> pd.Series:
-        cleaned = ticket_series.fillna("NONE").astype(str).str.upper().str.replace(r"\.|/", " ", regex=True)
-        return cleaned.str.extract(r"([A-Z]+)", expand=False).fillna("NONE")
-
-    @staticmethod
-    def _extract_cabin_deck(cabin_series: pd.Series) -> pd.Series:
-        return cabin_series.fillna("U").astype(str).str[0]
-
-    @staticmethod
-    def _freq_map(series: pd.Series) -> dict[str, float]:
-        freq = series.astype(str).value_counts(normalize=True, dropna=False)
-        return {str(k): float(v) for k, v in freq.items()}
-
-    @staticmethod
-    def _quantile_bins(series: pd.Series, bins: int = 4) -> list[float]:
-        quantiles = np.unique(np.quantile(series.to_numpy(dtype=float), np.linspace(0.0, 1.0, bins + 1)))
-        if len(quantiles) < 2:
-            return [float(series.min()) - 1e-9, float(series.max()) + 1e-9]
-        quantiles[0] = quantiles[0] - 1e-9
-        quantiles[-1] = quantiles[-1] + 1e-9
-        return [float(value) for value in quantiles]
-
-    @staticmethod
-    def _apply_bins(series: pd.Series, bin_edges: list[float]) -> pd.Series:
-        labels = list(range(len(bin_edges) - 1))
-        clipped = series.astype(float).clip(lower=bin_edges[0] + 1e-12, upper=bin_edges[-1] - 1e-12)
-        return pd.cut(clipped, bins=bin_edges, labels=labels, include_lowest=True).astype(int)
-
-    @staticmethod
-    def _label_encode_dynamic(series: pd.Series, preferred_order: list[str]) -> pd.Series:
-        ordered_values: list[str] = []
-        for value in preferred_order + series.astype(str).tolist():
-            if value not in ordered_values:
-                ordered_values.append(value)
-        mapping = {value: idx for idx, value in enumerate(ordered_values)}
-        return series.astype(str).map(mapping).fillna(-1).astype(int)
+# 敬称カテゴリ（Mr / Miss / Mrs / Master / Rare）を数値に変換するときの対応表
+TITLE_TO_NUMBER = {"Mr": 0, "Miss": 1, "Mrs": 2, "Master": 3, "Rare": 4}
 
 
-def load_csv(path: Path) -> pd.DataFrame:
-    if not path.exists():
-        raise FileNotFoundError(f"Required file not found: {path}")
-    return pd.read_csv(path)
+def add_sex_numeric(df: pd.DataFrame) -> pd.DataFrame:
+    """Sex 列（male/female の文字列）を 0/1 の数値に変換した sex_numeric 列を追加する。
+
+    根拠: src/eda_report.json の category_target_relation より、
+    female の Survived 平均 0.742 / male の Survived 平均 0.189 で差が 0.553。
+    数値列で最大の相関だった Pclass（-0.339）を大きく上回るため、まず単体で入れる。
+    """
+    df = df.copy()
+    # "male" -> 0, "female" -> 1 に置き換える（LightGBM は文字列をそのまま扱えないため）
+    df["sex_numeric"] = df["Sex"].map(SEX_TO_NUMBER)
+    return df
 
 
-def load_eda_report(path: Path) -> dict[str, Any]:
-    if not path.exists():
-        return {}
-    with path.open("r", encoding="utf-8") as file:
-        return json.load(file)
+def add_cabin_missing_flag(df: pd.DataFrame) -> pd.DataFrame:
+    """Cabin が欠損しているかどうかを表す 0/1 の cabin_missing 列を追加する。
+
+    根拠: src/eda_report.json の missing より、Cabin の欠損率は train 77.1% / test 78.2%
+    とほぼ同じ水準。欠損の有無自体に生存との関係がある可能性を検証する。
+    """
+    df = df.copy()
+    # Cabin が NaN の行を 1、値がある行を 0 とするフラグ
+    df["cabin_missing"] = df["Cabin"].isna().astype(int)
+    return df
 
 
-def validate_feature_frames(train_features: pd.DataFrame, test_features: pd.DataFrame) -> dict[str, Any]:
-    train_feature_cols = [column for column in train_features.columns if column != TARGET_COL]
-    if train_feature_cols != list(test_features.columns):
-        missing_in_test = sorted(set(train_feature_cols) - set(test_features.columns))
-        extra_in_test = sorted(set(test_features.columns) - set(train_feature_cols))
-        raise ValueError(
-            "Train/Test feature column mismatch: "
-            f"missing_in_test={missing_in_test}, extra_in_test={extra_in_test}"
-        )
+def add_embarked_numeric(df: pd.DataFrame) -> pd.DataFrame:
+    """Embarked 列（C/Q/S の文字列）を数値に変換した embarked_numeric 列を追加する。
 
-    return {
-        "train_has_target": bool(TARGET_COL in train_features.columns),
-        "test_has_target": bool(TARGET_COL in test_features.columns),
-        "train_missing_values_total": int(train_features.isna().sum().sum()),
-        "test_missing_values_total": int(test_features.isna().sum().sum()),
-        "feature_columns": train_feature_cols,
-    }
+    根拠: src/eda_report.json の category_target_relation より、
+    Survived の平均は C=0.554 / Q=0.390 / S=0.337 で差が 0.217（20 行未満の nan グループは除外済み）。
+    欠損は train に 2 件あるため、最も件数の多い S で埋めてから数値に変換する。
+    """
+    df = df.copy()
+    # 欠損は最頻値の S で埋める（EMBARKED_FILL_VALUE は定数として上で定義）
+    embarked_filled = df["Embarked"].fillna(EMBARKED_FILL_VALUE)
+    # "S" -> 0, "C" -> 1, "Q" -> 2 に置き換える
+    df["embarked_numeric"] = embarked_filled.map(EMBARKED_TO_NUMBER)
+    return df
 
 
-def run_feature_engineering() -> dict[str, Any]:
-    train_df = load_csv(TRAIN_PATH)
-    test_df = load_csv(TEST_PATH)
-    eda_report = load_eda_report(EDA_REPORT_PATH)
+def add_age_missing(df: pd.DataFrame) -> pd.DataFrame:
+    """Age が欠損しているかどうかを表す 0/1 の age_missing 列を追加する。
 
-    if TARGET_COL not in train_df.columns:
-        raise KeyError(f"Target column '{TARGET_COL}' not found in train data")
-
-    builder = FeatureBuilder().fit(train_df)
-    train_features = builder.transform(train_df)
-    test_features = builder.transform(test_df)
-    checks = validate_feature_frames(train_features, test_features)
-
-    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
-    train_features.to_csv(TRAIN_FEATURE_PATH, index=False)
-    test_features.to_csv(TEST_FEATURE_PATH, index=False)
-
-    report = {
-        "input": {
-            "train_path": str(TRAIN_PATH),
-            "test_path": str(TEST_PATH),
-            "eda_report_path": str(EDA_REPORT_PATH),
-        },
-        "output": {
-            "train_features_path": str(TRAIN_FEATURE_PATH),
-            "test_features_path": str(TEST_FEATURE_PATH),
-        },
-        "shape": {
-            "train_features": [int(train_features.shape[0]), int(train_features.shape[1])],
-            "test_features": [int(test_features.shape[0]), int(test_features.shape[1])],
-        },
-        "columns": {
-            "feature_columns": checks["feature_columns"],
-            "target_column": TARGET_COL,
-        },
-        "checks": {
-            "train_has_target": checks["train_has_target"],
-            "test_has_target": checks["test_has_target"],
-            "train_missing_values_total": checks["train_missing_values_total"],
-            "test_missing_values_total": checks["test_missing_values_total"],
-        },
-        "strategies_used": {
-            "string_decomposition": ["Title", "TicketPrefix", "CabinDeck", "NameLength"],
-            "frequency_aggregation": ["TitleFreq", "TicketPrefixFreq", "CabinDeckFreq", "EmbarkedFreq", "TicketGroupSize"],
-            "numeric_transformation": ["Fare_log1p", "FarePerPerson", "AgeBin", "FareBin"],
-            "interaction_features": ["Pclass_Sex_interaction", "Age_Fare_interaction", "Pclass_Fare_interaction", "FamilyFareInteraction"],
-            "missingness_signal": ["AgeMissing", "FareMissing", "EmbarkedMissing", "CabinMissing", "HasCabin"],
-        },
-        "eda_alignment": {
-            "feature_acquisition_strategies": eda_report.get("feature_acquisition_strategies", []),
-            "column_role_candidates": eda_report.get("column_role_candidates", {}),
-        },
-        "leakage_note": (
-            "このスクリプトでは、補完統計量・頻度・ビン境界・カテゴリ写像は train のみで fit し、test には transform のみを適用しています。"
-            "CV 学習時は各 fold の train 部分で同じ fit/transform を再実行してください。"
-        ),
-    }
-
-    with REPORT_PATH.open("w", encoding="utf-8") as file:
-        json.dump(report, file, ensure_ascii=False, indent=2)
-
-    return report
+    根拠: src/eda_report.json の missing より、Age の欠損率は train 19.9% / test 20.6%
+    とほぼ同じ水準。cabin_missing と同じ考え方で、欠損の有無自体との関係を検証する。
+    """
+    df = df.copy()
+    # Age が NaN の行を 1、値がある行を 0 とするフラグ
+    df["age_missing"] = df["Age"].isna().astype(int)
+    return df
 
 
-def main() -> None:
-    report = run_feature_engineering()
-    print(f"Feature report saved: {REPORT_PATH}")
-    print(
-        "Train features shape:",
-        tuple(report["shape"]["train_features"]),
-        "Test features shape:",
-        tuple(report["shape"]["test_features"]),
-    )
+def add_title_category(df: pd.DataFrame) -> pd.DataFrame:
+    """Name から敬称（Mr, Miss, Mrs, Master など）を取り出し、数値化した title_category 列を追加する。
+
+    根拠: src/eda_report.json の categoricals より、Name は 891 行中 891 種類でそのままでは使えないが、
+    ", " と ". " の間にある敬称は共通パターンとして繰り返し出現する。
+    出現数が多い敬称（COMMON_TITLES、目安 10 件以上）だけを残し、それ以外は "Rare" にまとめてから数値に変換する。
+    """
+    df = df.copy()
+    # Name 列から「, 」と「. 」に挟まれた敬称（Mr, Miss など、アルファベットの単語）を取り出す
+    title_text = df["Name"].str.extract(r", (\w+)\.")[0]
+    # COMMON_TITLES に含まれない敬称は "Rare" にまとめる（未知の敬称・抽出失敗も Rare になる）
+    title_bucketed = title_text.where(title_text.isin(COMMON_TITLES), "Rare")
+    # 敬称の文字列を数値に置き換える
+    df["title_category"] = title_bucketed.map(TITLE_TO_NUMBER)
+    return df
 
 
-if __name__ == "__main__":
-    main()
+# 使う特徴量の一覧。不要なものは行頭に # を付けて外せる。
+#
+# add_embarked_numeric / add_age_missing / add_title_category は
+# 2026-08-24 の実験(experiments/log.md の exp_v2, exp_embarked_only,
+# exp_age_missing_only, exp_title_only)で、単体・まとめてのどちらで測っても
+# 直前ベスト(CV 0.8750)との差が Fold間ばらつき(0.0666)より明確に小さく、
+# 改善したとは言えなかったため不採用とした。特に title_category は
+# sex_numeric と情報が重複していると判断している(feature_importance は
+# 高いのに CV は悪化)。コードは残し、行頭に # を付けて外している。
+FEATURE_FUNCTIONS = [
+    add_sex_numeric,
+    add_cabin_missing_flag,
+    # add_embarked_numeric,
+    # add_age_missing,
+    # add_title_category,
+]

@@ -1,0 +1,11 @@
+feature,importance
+Fare,1116.0
+Age,906.2
+title_category,116.8
+embarked_numeric,106.4
+SibSp,92.6
+Pclass,83.2
+sex_numeric,78.0
+Parch,66.0
+age_missing,61.4
+cabin_missing,56.0
