@@ -1,4 +1,8 @@
-"""Titanic コンペ用の CV harness。
+"""【部品】Titanic コンペ用の CV harness。単体では実行しない。
+
+STEP 2(train_baseline.py)と STEP 3(train_exp_sex_cabin.py)から呼び出される。
+★ このファイルは書き換えないこと(理由は下の説明と MANUAL.md を参照)。
+
 
 このファイルが**全ての評価で共通して使うものさし**。
 個別の実験スクリプトはここを経由して CV スコアを出すこと。

@@ -1,4 +1,10 @@
-"""Titanic の特徴量エンジニアリング。
+"""【部品】Titanic の特徴量エンジニアリング。単体では実行しない。
+
+STEP 3(train_exp_sex_cabin.py)から呼び出される。
+★ 特徴量を試すときに人間が編集する 2 つのファイルのうちの 1 つ
+   (もう 1 つは train_exp_sex_cabin.py の EXPERIMENT_FEATURE_COLUMNS)。
+詳しい使い方は MANUAL.md を読むこと。
+
 
 人間が採用を決めた仮説だけをここに実装する（src/eda_report.json の hypotheses を参照）。
 1 特徴量 = 1 関数。関数は df を受け取り df.copy() してから列を追加し、df を返す。

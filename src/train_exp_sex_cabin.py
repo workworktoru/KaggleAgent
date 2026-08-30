@@ -1,4 +1,9 @@
-"""実験: ベースラインの数値列 + sex_numeric + cabin_missing を LightGBM で評価するスクリプト。
+"""【STEP 3 / 4】実験: ベースラインの数値列 + sex_numeric + cabin_missing を LightGBM で評価するスクリプト。
+
+実行順: eda.py → train_baseline.py → このファイル → ensemble.py
+★ 特徴量を試すときに人間が編集する 2 つのファイルのうちの 1 つ(もう 1 つは features.py)。
+詳しい使い方は MANUAL.md を読むこと。
+
 
 feature-agent が実装した src/features.py の 2 つの特徴量関数
 (add_sex_numeric, add_cabin_missing_flag) をベースラインに追加した効果を測る。
@@ -58,6 +63,17 @@ def make_experiment_features(
         fold_train_added = feature_fn(fold_train_added)
         fold_valid_added = feature_fn(fold_valid_added)
         test_added = feature_fn(test_added)
+
+    # 安全装置: features.py で作った列が EXPERIMENT_FEATURE_COLUMNS に書かれていないと、
+    # 下の行でその列が黙って捨てられ「特徴量を足したのにスコアが変わらない」という
+    # 分かりにくい失敗になる。そうなる前にここで気づけるようにする。
+    added_column_names = set(fold_train_added.columns) - set(fold_train_df.columns)
+    forgotten_column_names = added_column_names - set(EXPERIMENT_FEATURE_COLUMNS)
+    assert not forgotten_column_names, (
+        f"features.py が作った列 {sorted(forgotten_column_names)} が "
+        f"EXPERIMENT_FEATURE_COLUMNS に入っていません。"
+        f"このスクリプトの上部にある EXPERIMENT_FEATURE_COLUMNS にも列名を追加してください。"
+    )
 
     # 今回使う列だけ取り出す
     fold_train_feat = fold_train_added[EXPERIMENT_FEATURE_COLUMNS].copy()

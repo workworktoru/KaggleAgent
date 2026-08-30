@@ -1,4 +1,8 @@
-"""データの基本的な性質を調べて、src/eda_report.json に保存する。
+"""【STEP 1 / 4】データの基本的な性質を調べて、src/eda_report.json に保存する。
+
+実行順: このファイル → train_baseline.py → train_exp_sex_cabin.py → ensemble.py
+詳しい使い方は MANUAL.md を読むこと。
+
 
 このスクリプトは「事実を集める」ことだけを行う。特徴量は作らない。
 
