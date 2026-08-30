@@ -1,199 +1,49 @@
 {
-  "input": {
-    "train_path": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\data\\train.csv",
-    "test_path": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\data\\test.csv",
-    "eda_report_path": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\src\\eda_report.json"
-  },
-  "output": {
-    "train_features_path": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\data\\processed\\train_features.csv",
-    "test_features_path": "C:\\Users\\yyama\\OneDrive\\ドキュメント\\Study\\kaggle\\data\\processed\\test_features.csv"
-  },
-  "shape": {
-    "train_features": [
-      891,
-      39
-    ],
-    "test_features": [
-      418,
-      38
-    ]
-  },
-  "columns": {
-    "feature_columns": [
-      "PassengerId",
-      "Pclass",
-      "Sex_male",
-      "Age",
-      "Fare",
-      "Fare_log1p",
-      "SibSp",
-      "Parch",
-      "FamilySize",
-      "IsAlone",
-      "FamilySizeGroup",
-      "FarePerPerson",
-      "NameLength",
-      "NameLengthBin",
-      "TicketGroupSize",
-      "TicketGroupSizeBin",
-      "HasCabin",
-      "CabinCount",
-      "CabinDeck",
-      "TicketPrefix",
-      "Title",
-      "Embarked",
-      "AgeBin",
-      "FareBin",
-      "ChildFlag",
-      "SeniorFlag",
-      "AgeMissing",
-      "FareMissing",
-      "EmbarkedMissing",
-      "CabinMissing",
-      "TitleFreq",
-      "TicketPrefixFreq",
-      "CabinDeckFreq",
-      "EmbarkedFreq",
-      "Pclass_Sex_interaction",
-      "Age_Fare_interaction",
-      "Pclass_Fare_interaction",
-      "FamilyFareInteraction"
-    ],
-    "target_column": "Survived"
-  },
-  "checks": {
-    "train_has_target": true,
-    "test_has_target": false,
-    "train_missing_values_total": 0,
-    "test_missing_values_total": 0
-  },
-  "strategies_used": {
-    "string_decomposition": [
-      "Title",
-      "TicketPrefix",
-      "CabinDeck",
-      "NameLength"
-    ],
-    "frequency_aggregation": [
-      "TitleFreq",
-      "TicketPrefixFreq",
-      "CabinDeckFreq",
-      "EmbarkedFreq",
-      "TicketGroupSize"
-    ],
-    "numeric_transformation": [
-      "Fare_log1p",
-      "FarePerPerson",
-      "AgeBin",
-      "FareBin"
-    ],
-    "interaction_features": [
-      "Pclass_Sex_interaction",
-      "Age_Fare_interaction",
-      "Pclass_Fare_interaction",
-      "FamilyFareInteraction"
-    ],
-    "missingness_signal": [
-      "AgeMissing",
-      "FareMissing",
-      "EmbarkedMissing",
-      "CabinMissing",
-      "HasCabin"
-    ]
-  },
-  "eda_alignment": {
-    "feature_acquisition_strategies": [
-      {
-        "strategy_type": "missingness_signal",
-        "applicable_columns": [
-          "Cabin",
-          "Age"
-        ],
-        "rule": "欠損フラグと欠損込みカテゴリを特徴量化し、欠損自体の情報量を検証する。",
-        "evidence": "欠損率が高い列、または train/test で欠損率差がある列が確認された。",
-        "validation_view": "欠損フラグ追加前後で CV 指標と重要度を比較する。"
-      },
-      {
-        "strategy_type": "numeric_transformation",
-        "applicable_columns": [
-          "PassengerId",
-          "Pclass",
-          "Age",
-          "SibSp",
-          "Parch",
-          "Fare"
-        ],
-        "rule": "歪みの強い数値列に対して log1p、ビニング、比率化、順位化を検討する。",
-        "evidence": {
-          "skew_candidates": [
-            {
-              "column": "SibSp",
-              "skew": 3.695352
-            },
-            {
-              "column": "Parch",
-              "skew": 2.749117
-            },
-            {
-              "column": "Fare",
-              "skew": 4.787317
-            }
-          ]
-        },
-        "validation_view": "変換前後で単体相関・重要度・OOF CV 指標の差分を比較する。"
-      },
-      {
-        "strategy_type": "feature_interaction",
-        "applicable_columns": [
-          [
-            "Pclass",
-            "Sex"
-          ],
-          [
-            "SibSp",
-            "Parch"
-          ],
-          [
-            "Age",
-            "Fare"
-          ]
-        ],
-        "rule": "列間の積、和、差、比率、同時出現パターンを特徴量化する。",
-        "evidence": "数値列とカテゴリ列が混在しており、単独列では表現しにくい非線形関係の可能性がある。",
-        "validation_view": "ベース特徴量のみの場合と相互作用追加後の CV 指標を比較する。"
-      },
-      {
-        "strategy_type": "group_aggregation",
-        "applicable_columns": [
-          "Ticket",
-          "Cabin",
-          "Name",
-          "PassengerId"
-        ],
-        "rule": "同一キー単位の件数、頻度、グループサイズ、代表カテゴリを集約する。",
-        "evidence": "識別子または準識別子になりうる列があり、個票を越えた単位の情報を持つ可能性がある。",
-        "validation_view": "グループ集約特徴量が CV の安定性と重要度に寄与するかを確認する。"
-      }
-    ],
-    "column_role_candidates": {
-      "identifier_like": [
-        "PassengerId"
-      ],
-      "string_parse_candidates": [],
-      "group_key_candidates": [],
-      "high_missing_candidates": [
-        "Age",
-        "Cabin"
-      ],
-      "numeric_transform_candidates": [
-        "Age",
-        "Fare",
-        "Parch",
-        "PassengerId",
-        "Pclass",
-        "SibSp"
-      ]
+  "source_file": "src/features.py",
+  "implemented_features": [
+    {
+      "function": "add_sex_numeric",
+      "column": "sex_numeric",
+      "description": "Sex 列 (male/female) を male=0, female=1 の数値に変換した列",
+      "evidence": "eda_report.json category_target_relation: female Survived平均0.742 / male 0.189, 差0.553（数値列最大相関Pclass -0.339を上回る）",
+      "fold_fit_required": false
+    },
+    {
+      "function": "add_cabin_missing_flag",
+      "column": "cabin_missing",
+      "description": "Cabin が欠損している行を1、値がある行を0とするフラグ列",
+      "evidence": "eda_report.json missing: Cabin欠損率 train 77.1% / test 78.2%（ほぼ同じ水準）",
+      "fold_fit_required": false
+    },
+    {
+      "function": "add_embarked_numeric",
+      "column": "embarked_numeric",
+      "description": "Embarked 列 (C/Q/S) を欠損は最頻値Sで埋めたうえで S=0, C=1, Q=2 の数値に変換した列",
+      "evidence": "eda_report.json category_target_relation: C Survived平均0.554 / Q 0.390 / S 0.337, 差0.217（20行未満のnanグループは除外済み）。train のEmbarked欠損は2件のみでSが最頻値(644件)",
+      "fold_fit_required": false
+    },
+    {
+      "function": "add_age_missing",
+      "column": "age_missing",
+      "description": "Age が欠損している行を1、値がある行を0とするフラグ列",
+      "evidence": "eda_report.json missing: Age欠損率 train 19.9% / test 20.6%（ほぼ同じ水準）",
+      "fold_fit_required": false
+    },
+    {
+      "function": "add_title_category",
+      "column": "title_category",
+      "description": "Name から正規表現で敬称を抽出し、出現数が少ない敬称を Rare にまとめたうえで Mr=0, Miss=1, Mrs=2, Master=3, Rare=4 の数値に変換した列",
+      "evidence": "eda_report.json categoricals: Name は891行中891種類でそのままでは使えないが、', 'と'. 'に挟まれた敬称は共通パターンとして繰り返し出現する。train.csv で value_counts を確認し、Mr=517/Miss=182/Mrs=125/Master=40は10件以上、それ以外（Dr=7, Rev=6, Major=2, Mlle=2, Col=2, Don=1, Mme=1, Ms=1, Lady=1, Sir=1, Capt=1, Jonkheer=1）は10件未満だったためRareにまとめた",
+      "fold_fit_required": false
     }
-  },
-  "leakage_note": "このスクリプトでは、補完統計量・頻度・ビン境界・カテゴリ写像は train のみで fit し、test には transform のみを適用しています。CV 学習時は各 fold の train 部分で同じ fit/transform を再実行してください。"
+  ],
+  "adjustable_points": [
+    "COMMON_TITLES（Mr/Miss/Mrs/Master）の一覧は「10件以上」という目安で選んだハードコードのリスト。閾値や含める敬称を変えたい場合はここを直接編集する",
+    "TITLE_TO_NUMBER の数値の割り当て自体は木モデルの結果に大きな影響はしないが、名前を変えたい場合はここを編集する",
+    "EMBARKED_TO_NUMBER の数値の割り当ても同様に木モデルへの影響は小さいが、Survived平均順（S<Q<C）などに合わせたい場合はここを編集する",
+    "Name の正規表現 ', (\\w+)\\.' は 'the Countess' のような複合的な敬称（train に1件）を取りこぼす。この行と test 限定の未知敬称（Dona, 1件）はどちらも自動的に Rare 扱いになっている",
+    "add_cabin_missing_flag は欠損フラグのみで、Cabin の値そのもの（頭文字や頻度）は未実装。次の一手として候補に挙がっている（eda_report.json hypotheses 参照）"
+  ],
+  "not_implemented_by_design": "Ticket/Cabin頻度・グループサイズ, SibSp/Parch/Fareの分布補正など、eda_report.json の他のhypothesesは今回未採用のため未実装",
+  "note": "この特徴量の効果はCVで未検証。評価はexperiment-agentが実施する"
 }

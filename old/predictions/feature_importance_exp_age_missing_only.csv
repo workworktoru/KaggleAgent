@@ -1,0 +1,9 @@
+feature,importance
+Fare,1210.6
+Age,972.2
+sex_numeric,109.8
+SibSp,107.8
+Pclass,87.2
+Parch,74.2
+age_missing,61.8
+cabin_missing,48.2

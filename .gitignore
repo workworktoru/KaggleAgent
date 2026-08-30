@@ -1,0 +1,11 @@
+# 仮想環境
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# 一時ファイル
+temp/*.log
